@@ -153,7 +153,7 @@ Status definitions:
 - [x] M4 alarm explanation and labelling-rate checks (`nadmon_service.explain`); `scripts/register_detector.py`.
 - [x] M5 replay of the February test stream: acceptance test PASSED, 11 of 11 (`results/service_acceptance/`).
 - [x] M6 dashboard (`DASHBOARD_DESIGN_SPEC.md`), demo database script.
-- [ ] Demo database from the real test stream and screenshots (Ali runs `scripts/demo_dashboard.py`).
+- [x] Demo database from the real test stream and screenshots (`docs/figures/`, 2026-11-30).
 - [ ] Chapter 10 and Appendix D; merge `service-dev` into `main` as v1.0.0.
 
 ## 11. Immediate Next Actions
