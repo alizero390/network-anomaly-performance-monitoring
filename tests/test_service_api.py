@@ -182,3 +182,13 @@ def test_openapi_documentation_lists_every_endpoint(client):
 def test_app_requires_a_key(tmp_path):
     with pytest.raises(ValueError, match="API key"):
         create_app(tmp_path / "x.db", "")
+
+
+def test_database_is_closed_when_the_app_stops(tmp_path):
+    """On Windows an open database file cannot be deleted (found in the M5 replay)."""
+    path = tmp_path / "closed.db"
+    app = create_app(path, "test-key")
+    with TestClient(app) as c:
+        _register(c)
+    path.unlink()  # fails if the file were still open on Windows; here: closed and checkpointed
+    assert not (tmp_path / "closed.db-wal").exists()

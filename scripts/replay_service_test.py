@@ -87,8 +87,10 @@ def main() -> None:
     print(f"   {n} windows of {W} records")
 
     rows, saved = [], {}
+    # ignore_cleanup_errors: on Windows a file still held by another process (an
+    # antivirus scan, for example) must not turn a finished test into a crash.
     with (
-        tempfile.TemporaryDirectory() as tmp,
+        tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp,
         TestClient(create_app(Path(tmp) / "replay.db", rp.KEY)) as client,
     ):
         for k, cond in enumerate(ex.label_conditions(settings)):

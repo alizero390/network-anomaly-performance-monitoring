@@ -13,7 +13,7 @@ dependencies = ["numpy", "pandas", "scipy", "scikit-learn", "joblib", "matplotli
 
 [project.optional-dependencies]
 # Monitoring service; exact versions in requirements-service.txt
-service = ["fastapi", "uvicorn", "httpx"]
+service = ["fastapi", "uvicorn", "httpx2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

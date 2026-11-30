@@ -15,6 +15,8 @@ from __future__ import annotations
 import math
 import secrets
 import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -151,7 +153,14 @@ def create_app(database: str | Path, api_key: str) -> FastAPI:
         raise ValueError("an API key is required (set NADMON_API_KEY)")
     service = MonitorService(database)
     lock = threading.Lock()  # one request at a time changes or reads the monitors
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        service.close()  # release the database file when the app stops (needed on Windows)
+
     app = FastAPI(
+        lifespan=lifespan,
         title="Intrusion detector monitoring service",
         version="1.0",
         description=(
