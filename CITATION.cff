@@ -1,6 +1,11 @@
 cff-version: 1.2.0
-message: "If you use this code or these results, please cite the paper below."
+message: "If you use this code or these results, please cite the software and the paper below."
 title: "network-anomaly-performance-monitoring"
+abstract: >-
+  Code and results of a master's thesis on monitoring machine-learning network
+  intrusion detectors under changing traffic and delayed, partial and biased labels
+  (HSE University, MIEM), with a monitoring service (API and dashboard) built on the
+  tested methods.
 authors:
   - family-names: Raza
     given-names: Ali
@@ -8,12 +13,19 @@ authors:
     email: alraza@edu.hse.ru
 license: MIT
 repository-code: "https://github.com/alizero390/network-anomaly-performance-monitoring"
+keywords:
+  - intrusion detection
+  - performance monitoring
+  - concept drift
+  - delayed labels
+  - calibrated F1
+  - inverse-probability weighting
 preferred-citation:
   type: article
   title: "When Is a Drop Real? Evaluating Performance-Monitoring Metrics for Machine-Learning Intrusion Detectors under Changing Attack Prevalence"
   authors:
     - family-names: Raza
       given-names: Ali
-  journal: "Informatics and Automation"
+  journal: "Computer Networks"
   year: 2026
   status: submitted
