@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detector monitoring</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpolyline points=%271,11 5,7 9,10 15,3%27 fill=%27none%27 stroke=%27%231f5fa8%27 stroke-width=%272%27/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <h1>Detector monitoring</h1>
+    <label class="picker">Detector
+      <select id="detector" aria-label="Detector"></select>
+    </label>
+    <span id="badge" class="badge" role="status">Loading</span>
+  </header>
+
+  <p id="offline" class="banner danger" hidden>
+    The monitoring service cannot be reached. The page shows the last data it received.
+  </p>
+
+  <section class="cards" aria-label="Key numbers">
+    <div class="card"><span class="label">Last calibrated F1</span><span id="last" class="number">–</span><span id="last-note" class="note"></span></div>
+    <div class="card"><span class="label">Reference (validation)</span><span id="reference" class="number">–</span></div>
+    <div class="card"><span class="label">Alarm threshold</span><span id="threshold" class="number">–</span><span id="threshold-note" class="note"></span></div>
+    <div class="card"><span class="label">Labelling (observed)</span><span id="labelling" class="number small">–</span><span id="labelling-note" class="note"></span></div>
+  </section>
+
+  <section id="warnings" aria-label="Labelling warnings"></section>
+
+  <section class="panel" aria-labelledby="chart-title">
+    <h2 id="chart-title">Calibrated F1 per cohort</h2>
+    <div id="chart" class="chart"></div>
+    <ul class="legend" aria-label="Chart legend">
+      <li><span class="key dot healthy"></span>Healthy</li>
+      <li><span class="key dot degraded"></span>Degraded</li>
+      <li><span class="key alarm">▲</span>Alarm raised</li>
+      <li><span class="key gap"></span>Insufficient evidence (not judged)</li>
+      <li><span class="key line ref"></span>Reference</li>
+      <li><span class="key line thr"></span>Threshold</li>
+    </ul>
+  </section>
+
+  <section class="panel" aria-labelledby="alarms-title">
+    <h2 id="alarms-title">Alarms</h2>
+    <div id="alarms"><p class="muted">No alarms.</p></div>
+  </section>
+
+  <details class="panel">
+    <summary><h2>All cohorts</h2></summary>
+    <div class="scroll"><table id="cohorts">
+      <thead><tr><th>Windows</th><th>Judged at</th><th>Calibrated F1</th><th>Outcome</th><th>Labelled attacks</th><th>Labelled normal</th><th>Note</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </details>
+
+  <footer class="muted">
+    <span id="updated">Not updated yet</span> ·
+    <button id="refresh" type="button">Refresh</button> ·
+    Updates every 10 seconds · <a href="/docs">API documentation</a>
+  </footer>
+
+  <script src="chartdata.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

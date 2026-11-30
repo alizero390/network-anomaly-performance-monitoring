@@ -151,8 +151,10 @@ Status definitions:
 - [x] M2 SQLite storage (`nadmon_service.store`, `.service`); state survives a restart.
 - [x] M3 FastAPI layer (`nadmon_service.app`), API key, OpenAPI docs; `python -m nadmon_service`.
 - [x] M4 alarm explanation and labelling-rate checks (`nadmon_service.explain`); `scripts/register_detector.py`.
-- [ ] M5 replay of the February test stream (acceptance test S9: alarms at 49 and 54).
-- [ ] M6 dashboard (own design), then Chapter 10 and Appendix D.
+- [x] M5 replay of the February test stream: acceptance test PASSED, 11 of 11 (`results/service_acceptance/`).
+- [x] M6 dashboard (`DASHBOARD_DESIGN_SPEC.md`), demo database script.
+- [ ] Demo database from the real test stream and screenshots (Ali runs `scripts/demo_dashboard.py`).
+- [ ] Chapter 10 and Appendix D; merge `service-dev` into `main` as v1.0.0.
 
 ## 11. Immediate Next Actions
 

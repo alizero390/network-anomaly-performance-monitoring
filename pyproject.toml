@@ -18,6 +18,9 @@ service = ["fastapi", "uvicorn", "httpx2"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+nadmon_service = ["dashboard/*.html", "dashboard/*.js", "dashboard/*.css"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"

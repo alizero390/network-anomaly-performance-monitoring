@@ -1,6 +1,6 @@
 # Monitoring Service: Dashboard Design Specification
 
-Status: **proposal, waiting for approval** (2026-11-30). Build step M6 of
+Status: **approved by Ali on 2026-11-30**. Build step M6 of
 `API_DESIGN_SPEC.md`. Decisions DS1-DS8 are recorded before any dashboard code is
 written. Basis of thesis Chapter 10 (screenshots, worked example) and Appendix D.
 

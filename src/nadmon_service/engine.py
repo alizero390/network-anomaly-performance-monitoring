@@ -272,9 +272,20 @@ class Monitor:
                 "value": float(r["value"]),
                 "outcome": str(r["outcome"]),
             }
+        # Silence is not health (thesis Table 9.1): if the newest cohorts could not be
+        # judged, say since when, so a client never shows an old verdict as current.
+        insufficient_since = None
+        if not cohorts.empty:
+            outcomes = cohorts["outcome"].tolist()
+            k = len(outcomes)
+            while k > 0 and outcomes[k - 1] == "insufficient_evidence":
+                k -= 1
+            if k < len(outcomes):
+                insufficient_since = int(cohorts["first"].iloc[k])
         return {
             "detector_id": self.config.detector_id,
             "in_alarm": in_alarm,
+            "insufficient_evidence_since_window": insufficient_since,
             "alarm_since_window": alarm_since,
             "last_judged_cohort": last,
             "reference": self.config.reference_f1_calibrated,

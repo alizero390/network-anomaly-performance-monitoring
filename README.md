@@ -113,7 +113,15 @@ its frozen config (in a second PowerShell window, with the same key):
 python scripts/register_detector.py configs/strategies.toml --detector feb_rf --label-delay 5
 ```
 
-The script adds the service settings and the validation attack-category mix to the config: `configs/strategies.toml` plus a `[service]` section
+The dashboard is at http://127.0.0.1:8000/dashboard/ (read-only; no key needed). To see
+it with the real February test stream, build the demo database and start the service on it:
+
+```powershell
+python scripts/demo_dashboard.py
+python -m nadmon_service --db service_data/demo.db
+```
+
+The register script adds the service settings and the validation attack-category mix to the config: `configs/strategies.toml` plus a `[service]` section
 (`detector_id`, `label_delay`, `labelling`, `p_alert`, `p_normal`). The database is kept
 in `service_data/`, which git ignores.
 
