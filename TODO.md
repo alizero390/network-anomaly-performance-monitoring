@@ -148,7 +148,7 @@ Status definitions:
 ## 10a. Monitoring Service (API_DESIGN_SPEC.md)
 
 - [x] M1 core engine (`nadmon_service.engine`), equivalence tests against the offline pipeline.
-- [ ] M2 SQLite storage; state survives a restart.
+- [x] M2 SQLite storage (`nadmon_service.store`, `.service`); state survives a restart.
 - [ ] M3 FastAPI layer, API key, OpenAPI docs.
 - [ ] M4 alarm explanation and labelling-rate checks (S6, S7).
 - [ ] M5 replay of the February test stream (acceptance test S9: alarms at 49 and 54).

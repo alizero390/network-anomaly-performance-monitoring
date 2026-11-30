@@ -100,10 +100,10 @@ class Monitor:
         known = [r for r in ids if r in self.records]
         if known:
             raise MonitorError(f"record id already used in an earlier window: {known[0]}")
+        if any(prediction not in (0, 1) for _, prediction in records):
+            raise MonitorError("prediction must be 0 or 1")
         flagged = 0
         for record_id, prediction in records:
-            if prediction not in (0, 1):
-                raise MonitorError("prediction must be 0 or 1")
             self.records[record_id] = Record(window, int(prediction))
             flagged += int(prediction)
         self.window_sizes[window] = len(records)
@@ -117,23 +117,33 @@ class Monitor:
 
         Returns counts of accepted, unknown (no such record) and late labels.
         """
-        accepted = unknown = late = 0
+        return self.accept_labels(labels)[0]
+
+    def accept_labels(self, labels: list[dict]) -> tuple[dict[str, int], list[tuple[str, Label]]]:
+        """As ``add_labels``, and also return the accepted labels (for storage).
+
+        All labels are checked before any is stored, so a bad label rejects the whole
+        request and changes nothing.
+        """
+        for item in labels:
+            if item.get("label") not in (0, 1):
+                raise MonitorError("label must be 0 or 1")
+            if item.get("source") not in LABEL_SOURCES:
+                raise MonitorError(f"source must be one of {LABEL_SOURCES}")
+        accepted: list[tuple[str, Label]] = []
+        unknown = late = 0
         for item in labels:
             record = self.records.get(item["id"])
             if record is None:
                 unknown += 1
                 continue
-            if item["label"] not in (0, 1):
-                raise MonitorError("label must be 0 or 1")
-            if item["source"] not in LABEL_SOURCES:
-                raise MonitorError(f"source must be one of {LABEL_SOURCES}")
             is_late = record.window in self.released
-            self.labels[item["id"]] = Label(
-                int(item["label"]), item["source"], item.get("category"), is_late
-            )
-            accepted += 1
+            label = Label(int(item["label"]), item["source"], item.get("category"), is_late)
+            self.labels[item["id"]] = label
+            accepted.append((item["id"], label))
             late += int(is_late)
-        return {"accepted": accepted, "unknown_ids": unknown, "late": late}
+        summary = {"accepted": len(accepted), "unknown_ids": unknown, "late": late}
+        return summary, accepted
 
     def release(self, window: int) -> list[int]:
         """Release the labels of ``window`` and all earlier windows now (S4, early release)."""

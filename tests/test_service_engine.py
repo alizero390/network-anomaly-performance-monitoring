@@ -180,3 +180,16 @@ def test_config_from_frozen_strategies_file():
         from_toml("quick_run = true\n" + text.replace("quick_run = false", "") + service)
     with pytest.raises(ValueError, match="missing"):
         from_toml(text)  # no [service] section
+
+
+def test_rejected_requests_change_nothing():
+    mon = Monitor(BASE)
+    with pytest.raises(MonitorError):
+        mon.add_window(0, [("a", 1), ("b", 7)])
+    assert mon.records == {} and mon.last_window is None
+    mon.add_window(0, [("a", 1), ("b", 0)])
+    with pytest.raises(MonitorError):
+        mon.add_labels(
+            [{"id": "a", "label": 1, "source": "alert"}, {"id": "b", "label": 5, "source": "audit"}]
+        )
+    assert mon.labels == {}

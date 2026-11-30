@@ -48,3 +48,8 @@ desktop.ini
 # Logs and temporary files
 *.log
 *.tmp
+
+# Monitoring service databases (contain detector data; never commit)
+service_data/
+*.db-wal
+*.db-shm
