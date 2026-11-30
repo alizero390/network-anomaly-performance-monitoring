@@ -1,0 +1,6 @@
+# Monitoring service (API_DESIGN_SPEC.md). Install on top of requirements.txt:
+#     pip install -r requirements-service.txt
+# The research environment in requirements.txt is not changed.
+fastapi==0.165.0
+uvicorn==0.54.0
+httpx==0.29.0

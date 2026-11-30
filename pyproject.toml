@@ -11,6 +11,10 @@ authors = [{ name = "Ali" }]
 # Exact versions live in requirements.txt.
 dependencies = ["numpy", "pandas", "scipy", "scikit-learn", "joblib", "matplotlib"]
 
+[project.optional-dependencies]
+# Monitoring service; exact versions in requirements-service.txt
+service = ["fastapi", "uvicorn", "httpx"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

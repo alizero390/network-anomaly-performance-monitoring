@@ -94,6 +94,23 @@ Re-run the baseline with `python scripts\baseline.py`. The generated model and p
 
 The exact package versions are pinned in `requirements.txt`. scikit-learn is pinned to 1.8.0 because the saved baseline model was trained with that version.
 
+## Monitoring Service (API)
+
+A web service that monitors a deployed detector live with Strategy B of the thesis
+(design and decisions in `API_DESIGN_SPEC.md`). Install its packages once, set an API
+key, and start it (PowerShell):
+
+```powershell
+pip install -r requirements-service.txt
+$env:NADMON_API_KEY = "choose-a-long-secret"
+python -m nadmon_service
+```
+
+Open http://127.0.0.1:8000/docs to see and try every request. A detector is registered
+with its frozen config: `configs/strategies.toml` plus a `[service]` section
+(`detector_id`, `label_delay`, `labelling`, `p_alert`, `p_normal`). The database is kept
+in `service_data/`, which git ignores.
+
 ## Repository Structure
 
 ```text
