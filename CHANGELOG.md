@@ -12,6 +12,10 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (monitoring service)
+- `API_DESIGN_SPEC.md`: design of the monitoring service, decisions S1-S9, approved 2026-11-30.
+- Build step M1: `src/nadmon_service/` with `config.py` (frozen service config in the format of `configs/strategies.toml` plus a `[service]` section) and `engine.py` (`Monitor`: windows of predictions, labels with their source, release after the label delay, cohorts and alarms through the unchanged thesis functions). `tests/test_service_engine.py`: the engine gives the same cohorts and alarms as the offline pipeline for random, partial, immediate and alert-first (weighted) labels.
+
 ### Fixed
 - Resampled streams depended on Python's string-hash seed: `scenarios._blend` and `shift_mix` built stratum mixes from sets, so the same seed gave different streams in every process. Keys are now sorted; `tests/test_scenarios.py::test_streams_do_not_depend_on_python_hash_seed`. Explains the B differences in the D21/D22 reproduction checks; earlier conclusions unchanged (comparisons are within runs).
 

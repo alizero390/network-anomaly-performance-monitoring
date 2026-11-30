@@ -1,6 +1,7 @@
 # Monitoring Service: API Design Specification
 
-Status: **proposal, waiting for approval** (2026-11-30). Decisions S1-S9 below are
+Status: **approved by Ali on 2026-11-30** (all recommendations: S1 B only, S4 fixed delay,
+S5 declared rates). Decisions S1-S9 below are
 recorded before any service code is written, as D1-D23 were for the experiments.
 This document is the basis of thesis Chapter 10 and Appendix D.
 
