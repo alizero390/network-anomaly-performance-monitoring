@@ -96,9 +96,8 @@ The exact package versions are pinned in `requirements.txt`. scikit-learn is pin
 
 ## Monitoring Service (API)
 
-The complete version 1 of the service, with the dashboard and the acceptance test, is on
-the branch `service-dev`; the version described in the thesis (Chapter 10) is the tag
-`thesis-v1.0`. The section below describes the service as it is on this branch.
+This branch (`service-dev`) holds version 1 of the service with the dashboard and the
+acceptance test. The version described in the thesis (Chapter 10) is the tag `thesis-v1.0`.
 
 
 A web service that monitors a deployed detector live with Strategy B of the thesis

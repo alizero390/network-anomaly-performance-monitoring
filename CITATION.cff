@@ -12,6 +12,8 @@ authors:
     affiliation: HSE University
     email: alraza@edu.hse.ru
 license: MIT
+version: "thesis-v1.0"
+date-released: "2026-11-30"
 repository-code: "https://github.com/alizero390/network-anomaly-performance-monitoring"
 keywords:
   - intrusion detection
