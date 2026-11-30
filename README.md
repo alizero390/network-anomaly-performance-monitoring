@@ -96,6 +96,11 @@ The exact package versions are pinned in `requirements.txt`. scikit-learn is pin
 
 ## Monitoring Service (API)
 
+The complete version 1 of the service, with the dashboard and the acceptance test, is on
+the branch `service-dev`; the version described in the thesis (Chapter 10) is the tag
+`thesis-v1.0`. The section below describes the service as it is on this branch.
+
+
 A web service that monitors a deployed detector live with Strategy B of the thesis
 (design and decisions in `API_DESIGN_SPEC.md`). Install its packages once, set an API
 key, and start it (PowerShell):
@@ -175,3 +180,14 @@ network-anomaly-performance-monitoring/
 | TODO.md | Implementation and research task tracker |
 | CHANGELOG.md | Record of significant project changes |
 | literature/README.md | How literature notes and references are organised |
+
+## Licence and Citation
+
+The code is released under the MIT licence (`LICENSE`): it may be used, changed and
+redistributed, also commercially, provided the copyright notice and the licence text are
+kept. The datasets are not part of the repository and keep their own terms. To cite this
+work, use the "Cite this repository" button on GitHub (from `CITATION.cff`) or:
+
+> Raza, A. (2026). network-anomaly-performance-monitoring (version thesis-v1.0) [Computer
+> software]. HSE University. https://github.com/alizero390/network-anomaly-performance-monitoring
+
