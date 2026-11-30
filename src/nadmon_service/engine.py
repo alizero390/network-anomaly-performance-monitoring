@@ -26,6 +26,7 @@ import pandas as pd
 
 from nadmon import labels as lb
 from nadmon import strategies as st
+from nadmon_service import explain
 from nadmon_service.config import ServiceConfig
 
 LABEL_SOURCES = ("alert", "audit")
@@ -252,20 +253,8 @@ class Monitor:
         return "metric undefined"
 
     def alarms(self) -> list[dict]:
-        """Alarms in order: the window at which each was raised, and its cohort."""
-        cohorts = self.cohorts()
-        if cohorts.empty:
-            return []
-        rows = cohorts[cohorts["alarm"]]
-        return [
-            {
-                "raised_at": int(r.available_at),
-                "first": int(r.first),
-                "last": int(r.last),
-                "value": float(r.value),
-            }
-            for r in rows.itertuples(index=False)
-        ]
+        """Alarms in order, each with its explanation (S7, ``explain.explain_alarms``)."""
+        return explain.explain_alarms(self)
 
     def status(self) -> dict:
         cohorts = self.cohorts()
@@ -293,4 +282,5 @@ class Monitor:
             "windows_received": len(self.window_sizes),
             "windows_released": len(self.released),
             "last_window": self.last_window,
+            "labelling": explain.labelling_check(self),
         }

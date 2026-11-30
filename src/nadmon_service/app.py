@@ -92,11 +92,28 @@ class CohortOut(BaseModel):
     in_alarm: bool = Field(description="The monitor is in alarm after this cohort")
 
 
+class CategoryOut(BaseModel):
+    category: str
+    share: float = Field(description="Share of the alarm cohorts' labelled attacks")
+    reference_share: float | None = Field(description="Share on validation, if configured")
+    recall: float | None
+    reference_recall: float | None
+    missed: float = Field(description="Missed attacks of this category (weighted if alert-first)")
+
+
 class AlarmOut(BaseModel):
-    raised_at: int
+    raised_at: int = Field(description="Window at which the alarm was raised")
     first: int
     last: int
-    value: float
+    value: float = Field(description="Calibrated F1 of the alarming cohort")
+    cohorts: list[list[int]] = Field(description="The flagged cohorts that raised the alarm")
+    recall: float
+    fpr: float
+    reference_recall: float
+    reference_fpr: float
+    cause: Literal["missed_attacks", "false_positive_burst", "attack_share_effect"]
+    categories: list[CategoryOut]
+    summary: str = Field(description="The explanation in one or two sentences")
 
 
 def _config_out(cfg: ServiceConfig) -> dict:

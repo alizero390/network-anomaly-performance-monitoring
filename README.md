@@ -106,8 +106,14 @@ $env:NADMON_API_KEY = "choose-a-long-secret"
 python -m nadmon_service
 ```
 
-Open http://127.0.0.1:8000/docs to see and try every request. A detector is registered
-with its frozen config: `configs/strategies.toml` plus a `[service]` section
+Open http://127.0.0.1:8000/docs to see and try every request. Register a detector from
+its frozen config (in a second PowerShell window, with the same key):
+
+```powershell
+python scripts/register_detector.py configs/strategies.toml --detector feb_rf --label-delay 5
+```
+
+The script adds the service settings and the validation attack-category mix to the config: `configs/strategies.toml` plus a `[service]` section
 (`detector_id`, `label_delay`, `labelling`, `p_alert`, `p_normal`). The database is kept
 in `service_data/`, which git ignores.
 

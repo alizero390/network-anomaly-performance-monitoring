@@ -110,6 +110,9 @@ def test_full_stream_matches_offline_pipeline(client):
     alarms = client.get("/detectors/det/alarms").json()
     assert [a["raised_at"] for a in alarms] == st.b_alarm_times(offline)
     assert alarms and alarms[0]["raised_at"] >= 15
+    assert alarms[0]["cause"] == "missed_attacks" and alarms[0]["summary"]
+    lab = client.get("/detectors/det/status").json()["labelling"]
+    assert lab["policy"] == "random" and lab["observed"]["p_normal"] == pytest.approx(0.5, abs=0.03)
 
     cohorts = client.get("/detectors/det/cohorts").json()
     assert {c["outcome"] for c in cohorts} <= {"healthy", "degraded", "insufficient_evidence"}

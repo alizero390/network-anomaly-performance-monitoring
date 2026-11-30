@@ -150,7 +150,7 @@ Status definitions:
 - [x] M1 core engine (`nadmon_service.engine`), equivalence tests against the offline pipeline.
 - [x] M2 SQLite storage (`nadmon_service.store`, `.service`); state survives a restart.
 - [x] M3 FastAPI layer (`nadmon_service.app`), API key, OpenAPI docs; `python -m nadmon_service`.
-- [ ] M4 alarm explanation and labelling-rate checks (S6, S7).
+- [x] M4 alarm explanation and labelling-rate checks (`nadmon_service.explain`); `scripts/register_detector.py`.
 - [ ] M5 replay of the February test stream (acceptance test S9: alarms at 49 and 54).
 - [ ] M6 dashboard (own design), then Chapter 10 and Appendix D.
 

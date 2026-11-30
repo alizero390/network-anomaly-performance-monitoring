@@ -10,6 +10,12 @@ run) plus a ``[service]`` section:
     p_alert = 0.9              # declared share of flagged records that get a label
     p_normal = 0.1             # declared share of unflagged records (audit rate)
 
+Optional reference mix of attack categories on validation (used to explain alarms, S7):
+
+    [reference.categories]
+    "Generic" = { share = 0.69, recall = 0.9999 }
+    "Fuzzers" = { share = 0.05, recall = 0.58 }
+
 The service only reads these values; it never changes them.
 """
 
@@ -44,6 +50,8 @@ class ServiceConfig:
     labelling: str = "random"
     p_alert: float = 1.0
     p_normal: float = 1.0
+    # (category, share of validation attacks, validation recall), optional
+    reference_categories: tuple[tuple[str, float, float], ...] = ()
 
     def __post_init__(self) -> None:
         if self.labelling not in LABELLING_POLICIES:
@@ -82,6 +90,18 @@ class ServiceConfig:
     def weighted(self) -> bool:
         return self.labelling == "alert_first"
 
+    @property
+    def reference_fpr(self) -> float:
+        """Validation false-positive rate implied by the reference recall and calibrated F1.
+
+        Calibrated F1 is F1 at the reference attack share pi from recall R and FPR:
+        precision_c = R pi / (R pi + FPR (1 - pi)). Solving for FPR gives the value below
+        (0.0054 for feb_rf, the validation FPR).
+        """
+        r, f, pi = self.reference_recall, self.reference_f1_calibrated, self.attack_share
+        precision = f * r / (2 * r - f)
+        return r * pi * (1 / precision - 1) / (1 - pi)
+
 
 def from_toml(text: str) -> ServiceConfig:
     """Read a service config from TOML text (format in the module docstring)."""
@@ -109,4 +129,18 @@ def from_toml(text: str) -> ServiceConfig:
         labelling=str(service.get("labelling", "random")),
         p_alert=float(service.get("p_alert", 1.0)),
         p_normal=float(service.get("p_normal", 1.0)),
+        reference_categories=_categories(ref.get("categories", {})),
+    )
+
+
+def _categories(table: dict) -> tuple[tuple[str, float, float], ...]:
+    """Reference category mix, normalised so the shares sum to 1."""
+    if not table:
+        return ()
+    total = sum(float(v["share"]) for v in table.values())
+    if total <= 0:
+        raise ValueError("reference.categories shares must be positive")
+    return tuple(
+        (str(name), float(v["share"]) / total, float(v["recall"]))
+        for name, v in sorted(table.items())
     )
