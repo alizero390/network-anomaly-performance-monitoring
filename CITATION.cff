@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use this code or these results, please cite the software and the paper below."
+message: "If you use this code or these results, please cite the software as below."
 title: "network-anomaly-performance-monitoring"
 abstract: >-
   Code and results of a master's thesis on monitoring machine-learning network
@@ -20,12 +20,3 @@ keywords:
   - delayed labels
   - calibrated F1
   - inverse-probability weighting
-preferred-citation:
-  type: article
-  title: "When Is a Drop Real? Evaluating Performance-Monitoring Metrics for Machine-Learning Intrusion Detectors under Changing Attack Prevalence"
-  authors:
-    - family-names: Raza
-      given-names: Ali
-  journal: "Computer Networks"
-  year: 2026
-  status: submitted
