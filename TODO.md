@@ -159,7 +159,7 @@ Status definitions:
 ## 11. Immediate Next Actions
 
 1. Draft thesis chapters (English, international structure) in Google Docs, starting with chapters 3 and 5.
-2. Paper 1: transfer to Computer Networks (started 2026-11-23), then wait for the decision.
+2. Paper 1: rejected by Computer Networks (2026-12-01; innovation and contribution not shown). Rebuild it with the thesis results after the thesis is finished.
 3. Attribute the real test alarms (windows 45-49 and 54) to attack categories.
 4. Thesis outline, chapter by chapter, from the existing results.
 5. Later: API and dashboard on top of the monitoring modules.
