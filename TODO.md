@@ -158,8 +158,14 @@ Status definitions:
 
 ## 11. Immediate Next Actions
 
-1. Draft thesis chapters (English, international structure) in Google Docs, starting with chapters 3 and 5.
-2. Paper 1: rejected by Computer Networks (2026-12-01; innovation and contribution not shown). Rebuild it with the thesis results after the thesis is finished.
-3. Attribute the real test alarms (windows 45-49 and 54) to attack categories.
-4. Thesis outline, chapter by chapter, from the existing results.
-5. Later: API and dashboard on top of the monitoring modules.
+Status on 2026-12-03:
+
+- [x] Thesis complete as full draft v1 (Drive folder "05 Thesis"), fact-checked; awaiting supervisor review and HSE formatting rules.
+- [x] Paper 1 rebuilt for the Journal of Information Security and Applications (JISA, Elsevier) and **submitted on 2026-12-03** (full-length article; subject area "Network and mobile security"; subscription, no fee; no funding; data link to this repository). Manuscript number: to be added from the confirmation e-mail.
+- [x] Earlier Paper 1 submissions closed: Computers & Security (rejected 2026-11-23) and Computer Networks (rejected 2026-12-01). No preprint was posted.
+- [x] Tag `jisa-v1` (commit 809b37a on `service-dev`): code, results, monitoring service and benchmark script as cited in the JISA manuscript.
+- [ ] Sign in to the JISA journal account after the confirmation e-mail; add the manuscript number here.
+- [ ] Watch the submission status; answer reviewers when the decision arrives.
+- [ ] At revision: change the manuscript's data statement from tag `thesis-v1.0` to `jisa-v1` (the benchmark script for Section 6 is only in `jisa-v1`).
+- [ ] Paper 2: labels chosen by alert triage (thesis Chapter 8), as a separate article.
+- [ ] Thesis: supervisor review; HSE formatting when the rules arrive; update Chapter 1.6 when Paper 1 is accepted.
