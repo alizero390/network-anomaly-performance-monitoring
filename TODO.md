@@ -161,10 +161,10 @@ Status definitions:
 Status on 2026-12-03:
 
 - [x] Thesis complete as full draft v1 (Drive folder "05 Thesis"), fact-checked; awaiting supervisor review and HSE formatting rules.
-- [x] Paper 1 rebuilt for the Journal of Information Security and Applications (JISA, Elsevier) and **submitted on 2026-12-03** (full-length article; subject area "Network and mobile security"; subscription, no fee; no funding; data link to this repository). Manuscript number: to be added from the confirmation e-mail.
+- [x] Paper 1 rebuilt for the Journal of Information Security and Applications (JISA, Elsevier) and **submitted on 2026-12-03** (full-length article; subject area "Network and mobile security"; subscription, no fee; no funding; data link to this repository). Manuscript number: JISAS-D-2609755.
 - [x] Earlier Paper 1 submissions closed: Computers & Security (rejected 2026-11-23) and Computer Networks (rejected 2026-12-01). No preprint was posted.
 - [x] Tag `jisa-v1` (commit ae2b206 on `service-dev`, released on GitHub 2026-12-03): code, results, monitoring service and benchmark script as cited in the JISA manuscript.
-- [ ] Sign in to the JISA journal account after the confirmation e-mail; add the manuscript number here.
+- [x] Confirmation received; manuscript number JISAS-D-2609755.
 - [ ] Watch the submission status; answer reviewers when the decision arrives.
 - [ ] At revision: change the manuscript's data statement from tag `thesis-v1.0` to `jisa-v1` (the benchmark script for Section 6 is only in `jisa-v1`).
 - [ ] Paper 2: labels chosen by alert triage (thesis Chapter 8), as a separate article.
