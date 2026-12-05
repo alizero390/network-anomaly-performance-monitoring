@@ -44,10 +44,13 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
+    register = ROOT / "scripts" / "register_detector.py"
     config = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "register_detector.py"), str(ROOT / "configs" / "strategies.toml"),
+        [sys.executable, str(register), str(ROOT / "configs" / "strategies.toml"),
          "--detector", "bench", "--label-delay", "5", "--dry-run"],
-        capture_output=True, text=True, check=True, env={**os.environ, "NADMON_API_KEY": KEY}).stdout
+        capture_output=True, text=True, check=True,
+        env={**os.environ, "NADMON_API_KEY": KEY},
+    ).stdout
     rng = random.Random(args.seed)
     folder = Path(tempfile.mkdtemp())
     db = folder / "benchmark.db"
@@ -55,7 +58,9 @@ def main() -> None:
     t_win, t_lab, t_status = [], [], []
     try:
         with TestClient(create_app(str(db), KEY)) as client:
-            client.post("/detectors", json={"config_toml": config}, headers=headers).raise_for_status()
+            client.post(
+                "/detectors", json={"config_toml": config}, headers=headers
+            ).raise_for_status()
             rid = 0
             for w in range(1, args.windows + 1):
                 records, labels = [], []
@@ -71,7 +76,9 @@ def main() -> None:
                             headers=headers).raise_for_status()
                 t_win.append(time.perf_counter() - t)
                 t = time.perf_counter()
-                client.post("/detectors/bench/labels", json={"labels": labels}, headers=headers).raise_for_status()
+                client.post(
+                    "/detectors/bench/labels", json={"labels": labels}, headers=headers
+                ).raise_for_status()
                 t_lab.append(time.perf_counter() - t)
                 t = time.perf_counter()
                 client.get("/detectors/bench/status").raise_for_status()

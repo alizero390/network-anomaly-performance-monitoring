@@ -10,14 +10,15 @@ Validation run: calibrates the tuned detector settings and the label-free thresh
 100 stable (S0) validation streams per label condition (rule D10: at most 5% of stable
 streams with an alarm), writes them to configs/baselines.toml, then runs every method on
 the D14 grid (same scenarios, streams and label draws as Strategy B; B is recomputed on
-every stream and checked against the D23 drop-0.05 rerun), and on the real validation
+every stream; scripts/check_baselines_reproduction.py compares it with the D14 code path),
+and on the real validation
 windows in time order.
 
 Test run: reads configs/baselines.toml unchanged (it must be committed), refuses to run
 twice, and runs the same grid on the test partition plus the real test windows.
 
 Outputs in results/baselines/<partition>[_quick]/: run.json, stream_results.csv.gz,
-summary.csv, overview.csv, natural.csv, reproduction.txt.
+summary.csv, overview.csv, natural.csv, parts/ (one file per scenario, for resuming).
 """
 
 from __future__ import annotations
@@ -48,10 +49,8 @@ RESULTS = PROJECT_DIR / "results"
 STRATEGIES = PROJECT_DIR / "configs" / "strategies.toml"
 CONFIG = PROJECT_DIR / "configs" / "baselines.toml"
 OUT_ROOT = RESULTS / "baselines"
-SENSITIVITY = RESULTS / "threshold_sensitivity"
 LABEL_FREE = ("CBPE", "ATC", "OutputKS")
 B_VARIANTS = ("B", "B_ipw_ess")
-REPRO_COLS = ["detected", "detection_delay", "false_alerts", "any_false_alert", "alarms"]
 
 # Filled in the parent before the worker processes fork (shared, read-only).
 G: dict = {}
@@ -287,16 +286,28 @@ def _stream(job: tuple[int, int]) -> list[dict]:
     return rows
 
 
-def run_grid(workers: int) -> pd.DataFrame:
+def run_grid(workers: int, parts_dir) -> pd.DataFrame:
+    """The grid, saved scenario by scenario so that an interrupted run can resume."""
     s = G["settings"]
-    jobs = [(j, k) for j in range(len(G["scenarios"])) for k in range(s.n_streams)]
-    rows = []
+    parts_dir.mkdir(parents=True, exist_ok=True)
+    tables = []
     with mp.get_context("fork").Pool(workers) as pool:
-        for n, r in enumerate(pool.imap(_stream, jobs, chunksize=4), start=1):
-            rows += r
-            if n % 100 == 0:
-                print(f"   {n}/{len(jobs)} streams", flush=True)
-    return pd.DataFrame(rows)
+        for j, scen in enumerate(G["scenarios"]):
+            path = parts_dir / f"{j:02d}_{scen.name}.csv.gz"
+            if path.is_file():
+                print(f"   {scen.name}: already done", flush=True)
+                tables.append(pd.read_csv(path))
+                continue
+            rows = []
+            jobs = [(j, k) for k in range(s.n_streams)]
+            for n, r in enumerate(pool.imap(_stream, jobs, chunksize=4), start=1):
+                rows += r
+                if n % 50 == 0:
+                    print(f"   {scen.name}: {n}/{s.n_streams} streams", flush=True)
+            table = pd.DataFrame(rows)
+            table.to_csv(path, index=False, lineterminator="\n")
+            tables.append(table)
+    return pd.concat(tables, ignore_index=True)
 
 
 def run_natural(part: ex.Partition, score: np.ndarray) -> pd.DataFrame:
@@ -381,27 +392,6 @@ def read_config(path) -> dict:
     }
 
 
-def reproduction(results: pd.DataFrame, partition: str) -> str:
-    """B recomputed here against the D23 drop-0.05 rerun (same streams and labels)."""
-    path = SENSITIVITY / partition / "stream_results.csv.gz"
-    if not path.is_file():
-        return f"not checked ({path} missing)"
-    old = pd.read_csv(path)
-    old = old[np.isclose(old["drop"], 0.05) & (old["strategy"] == "B")]
-    key = ["scenario", "stream", "condition"]
-    new = results[results["method"] == "B"]
-    m = new.merge(old, on=key, suffixes=("", "_old"))
-    if len(m) == 0:
-        return "not checked (no common streams)"
-    same = np.ones(len(m), dtype=bool)
-    for c in REPRO_COLS:
-        a, b = m[c].to_numpy(dtype=float), m[c + "_old"].to_numpy(dtype=float)
-        same &= (a == b) | (np.isnan(a) & np.isnan(b))
-    if same.all():
-        return f"identical ({len(m)} rows)"
-    return f"DIFFERENT in {int((~same).sum())} of {len(m)} rows"
-
-
 def summarise(results: pd.DataFrame, out) -> pd.DataFrame:
     res = results.rename(columns={"method": "strategy"})
     summary = ev.summarise(res, ["scenario", "condition", "strategy"])
@@ -434,6 +424,11 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true", help="20 streams, 20 calibration")
     parser.add_argument("--confirm-committed", action="store_true")
     parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument(
+        "--use-frozen",
+        action="store_true",
+        help="validation: reuse configs/baselines.toml instead of calibrating again",
+    )
     args = parser.parse_args()
     if args.quick and args.partition == "test":
         raise SystemExit("--quick is for validation only.")
@@ -477,7 +472,10 @@ def main() -> None:
              stable=next(x for x in scenarios if x.name == "S0_stable"))
     print("   scenarios: " + ", ".join(x.name for x in scenarios))
 
-    if args.partition == "validation":
+    if args.partition == "validation" and args.use_frozen:
+        G["frozen"] = read_config(CONFIG)
+        print("2. Calibration: reusing the frozen configs/baselines.toml")
+    elif args.partition == "validation":
         print(f"2. Calibration on {s.n_calibration} stable streams x "
               f"{len(G['conditions'])} label conditions ...", flush=True)
         frozen_values = calibrate(args.workers)
@@ -489,12 +487,10 @@ def main() -> None:
         G["frozen"] = test_cfg
 
     print(f"3. Grid: {len(scenarios)} scenarios x {s.n_streams} streams ...", flush=True)
-    results = run_grid(args.workers)
+    results = run_grid(args.workers, out / "parts")
     results.to_csv(out / "stream_results.csv.gz", index=False, lineterminator="\n")
     overview = summarise(results, out)
-    check = reproduction(results, args.partition) if not args.quick else "not checked (quick)"
-    (out / "reproduction.txt").write_text(check + "\n", encoding="utf-8")
-    print(f"   B reproduction against D23: {check}")
+    check = "see reproduction.txt (scripts/check_baselines_reproduction.py)"
 
     print("4. Real windows in time order ...", flush=True)
     natural = run_natural(part, score)
