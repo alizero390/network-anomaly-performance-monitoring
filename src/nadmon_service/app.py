@@ -15,16 +15,22 @@ from __future__ import annotations
 import math
 import secrets
 import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from nadmon_service.config import ServiceConfig
 from nadmon_service.engine import MonitorError
 from nadmon_service.service import MonitorService
 from nadmon_service.store import StoreError
+
+DASHBOARD_DIR = Path(__file__).parent / "dashboard"
 
 # --- request bodies ---------------------------------------------------------------
 
@@ -151,7 +157,14 @@ def create_app(database: str | Path, api_key: str) -> FastAPI:
         raise ValueError("an API key is required (set NADMON_API_KEY)")
     service = MonitorService(database)
     lock = threading.Lock()  # one request at a time changes or reads the monitors
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        service.close()  # release the database file when the app stops (needed on Windows)
+
     app = FastAPI(
+        lifespan=lifespan,
         title="Intrusion detector monitoring service",
         version="1.0",
         description=(
@@ -250,5 +263,12 @@ def create_app(database: str | Path, api_key: str) -> FastAPI:
     @app.get("/detectors/{detector_id}/alarms", tags=["results"])
     def alarms(detector_id: str) -> list[AlarmOut]:
         return [AlarmOut(**a) for a in call(lambda: service.monitor(detector_id).alarms())]
+
+    # The dashboard (DASHBOARD_DESIGN_SPEC.md, DS1): static files, read-only (DS2)
+    app.mount("/dashboard", StaticFiles(directory=DASHBOARD_DIR, html=True), name="dashboard")
+
+    @app.get("/", include_in_schema=False)
+    def home() -> RedirectResponse:
+        return RedirectResponse("/dashboard/")
 
     return app

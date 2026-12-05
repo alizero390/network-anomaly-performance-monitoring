@@ -1,0 +1,33 @@
+{
+  "B": {
+    "policy": "random",
+    "declared": null,
+    "observed": {
+      "p_alert": 0.8988753854525666,
+      "p_normal": 0.09896341150510597,
+      "windows": 20
+    },
+    "minimum_audit_rate": 0.025658131061733463,
+    "warnings": [
+      {
+        "level": "warning",
+        "code": "labels_look_alert_first",
+        "message": "Alerts are labelled far more often (90%) than other records (9.9%), but the config says labelling is random. Without weights this makes a healthy detector look broken (thesis Chapter 8). Register the detector with labelling = alert_first and these rates."
+      }
+    ]
+  },
+  "B_ipw_ess": {
+    "policy": "alert_first",
+    "declared": {
+      "p_alert": 0.9,
+      "p_normal": 0.1
+    },
+    "observed": {
+      "p_alert": 0.8988753854525666,
+      "p_normal": 0.09896341150510597,
+      "windows": 20
+    },
+    "minimum_audit_rate": 0.025658131061733463,
+    "warnings": []
+  }
+}
