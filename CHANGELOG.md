@@ -12,6 +12,10 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (baselines, D24)
+- `river==0.27.0` pinned in `requirements.txt` for the published drift detectors (DDM, EDDM, ADWIN, HDDM_A, HDDM_W, Page-Hinkley) used as baselines (D24).
+- `RESEARCH_DECISIONS.md`: D24, comparison with published baselines, approved 2026-12-05 before any baseline run.
+
 ### Added (monitoring service)
 - `API_DESIGN_SPEC.md`: design of the monitoring service, decisions S1-S9, approved 2026-11-30.
 - Build step M1: `src/nadmon_service/` with `config.py` (frozen service config in the format of `configs/strategies.toml` plus a `[service]` section) and `engine.py` (`Monitor`: windows of predictions, labels with their source, release after the label delay, cohorts and alarms through the unchanged thesis functions). `tests/test_service_engine.py`: the engine gives the same cohorts and alarms as the offline pipeline for random, partial, immediate and alert-first (weighted) labels.
