@@ -1,0 +1,28 @@
+grp,method,inside,outside,conditions,conds_with_outside,conds_with_inside
+alert-first,ADWIN_default,6,15,1,1,1
+alert-first,ADWIN_tuned,6,26,1,1,1
+alert-first,DDM_default,9,13,1,1,1
+alert-first,DDM_tuned,0,1,1,1,0
+alert-first,EDDM_default,11,31,1,1,1
+alert-first,EDDM_tuned,0,2,1,1,0
+alert-first,HDDM_A_default,2,2,1,1,1
+alert-first,HDDM_A_tuned,3,3,1,1,1
+alert-first,HDDM_W_default,2,1,1,1,1
+alert-first,HDDM_W_tuned,6,4,1,1,1
+alert-first,PageHinkley_default,4,6,1,1,1
+alert-first,PageHinkley_tuned,4,6,1,1,1
+no labels,ATC,2,4,1,1,1
+no labels,CBPE,1,0,1,0,1
+no labels,OutputKS,0,1,1,1,0
+random,ADWIN_default,66,156,9,9,9
+random,ADWIN_tuned,78,219,9,9,9
+random,DDM_default,57,150,9,9,9
+random,DDM_tuned,0,12,9,9,0
+random,EDDM_default,87,252,9,9,9
+random,EDDM_tuned,0,18,9,9,0
+random,HDDM_A_default,12,9,9,6,6
+random,HDDM_A_tuned,15,15,9,9,6
+random,HDDM_W_default,0,0,9,0,0
+random,HDDM_W_tuned,9,9,9,6,6
+random,PageHinkley_default,33,48,9,6,9
+random,PageHinkley_tuned,36,54,9,9,9
