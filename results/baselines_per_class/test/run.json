@@ -1,0 +1,21 @@
+{
+  "partition": "test",
+  "per_class": true,
+  "quick": false,
+  "streams_per_scenario": 200,
+  "calibration_streams": 100,
+  "reproduction_B": "see reproduction.txt (scripts/check_baselines_reproduction.py)",
+  "minutes": 128.5,
+  "created_utc": "2026-12-06T14:48:05+00:00",
+  "git_commit": "77c1082a3f1801993c95246d19e30872cf4145b2",
+  "git_uncommitted_changes": false,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}
