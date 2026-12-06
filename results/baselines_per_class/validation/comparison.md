@@ -1,4 +1,4 @@
-# Baselines against Strategy B: February validation (D24)
+# Baselines against Strategy B: February validation (D25: detectors on per-class error streams)
 
 Stable and harmless streams: S0, H1-H3. Harmful: X1, X2 with rare and gradual variants. Random labels: nine conditions pooled. 95% Wilson intervals.
 

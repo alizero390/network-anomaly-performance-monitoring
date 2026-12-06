@@ -73,12 +73,12 @@ def table(results: pd.DataFrame) -> pd.DataFrame:
     return out.sort_values(["labels", "order"]).drop(columns="order").reset_index(drop=True)
 
 
-def markdown(t: pd.DataFrame, partition: str) -> str:
+def markdown(t: pd.DataFrame, partition: str, design: str = "D24") -> str:
     def pct(v):
         return "–" if pd.isna(v) else f"{v:.1%}"
 
     lines = [
-        f"# Baselines against Strategy B: February {partition} (D24)",
+        f"# Baselines against Strategy B: February {partition} ({design})",
         "",
         "Stable and harmless streams: S0, H1-H3. Harmful: X1, X2 with rare and gradual "
         "variants. Random labels: nine conditions pooled. 95% Wilson intervals.",
@@ -104,8 +104,9 @@ def main() -> None:
     out = PROJECT_DIR / "results" / folder / partition
     t = table(pd.read_csv(out / "stream_results.csv.gz"))
     t.to_csv(out / "comparison.csv", index=False, lineterminator="\n")
-    (out / "comparison.md").write_text(markdown(t, partition), encoding="utf-8")
-    print(markdown(t, partition))
+    design = "D25: detectors on per-class error streams" if folder != "baselines" else "D24"
+    (out / "comparison.md").write_text(markdown(t, partition, design), encoding="utf-8")
+    print(markdown(t, partition, design))
 
 
 if __name__ == "__main__":
