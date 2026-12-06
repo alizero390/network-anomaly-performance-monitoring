@@ -4,6 +4,7 @@ Usage (repository root):
 
     python scripts/summarise_baselines.py validation
     python scripts/summarise_baselines.py test
+    python scripts/summarise_baselines.py validation baselines_per_class   # D25
 
 Reads results/baselines/<partition>/stream_results.csv.gz and writes
 results/baselines/<partition>/comparison.csv and comparison.md: per method and labelling
@@ -99,7 +100,8 @@ def markdown(t: pd.DataFrame, partition: str) -> str:
 
 def main() -> None:
     partition = sys.argv[1] if len(sys.argv) > 1 else "validation"
-    out = PROJECT_DIR / "results" / "baselines" / partition
+    folder = sys.argv[2] if len(sys.argv) > 2 else "baselines"
+    out = PROJECT_DIR / "results" / folder / partition
     t = table(pd.read_csv(out / "stream_results.csv.gz"))
     t.to_csv(out / "comparison.csv", index=False, lineterminator="\n")
     (out / "comparison.md").write_text(markdown(t, partition), encoding="utf-8")
