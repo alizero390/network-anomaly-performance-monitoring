@@ -96,3 +96,22 @@ def load_cicids2017_dir(config_file: Path = LOCAL_PATHS_FILE) -> Path:
         "No CIC-IDS-2017 folder configured. Add cicids2017_dir under [paths] in "
         "configs/paths.toml, or set NADMON_CICIDS2017_DIR."
     )
+
+
+def load_luflow_dir(config_file: Path = LOCAL_PATHS_FILE) -> Path:
+    """Folder of the LUFlow repository (year/month/YYYY.MM.DD.zip day files, D27).
+
+    Read from NADMON_LUFLOW_DIR, else ``[paths] luflow_dir`` in paths.toml.
+    """
+    env_value = os.environ.get("NADMON_LUFLOW_DIR")
+    if env_value:
+        return Path(env_value)
+    if config_file.is_file():
+        with open(config_file, "rb") as handle:
+            value = tomllib.load(handle).get("paths", {}).get("luflow_dir")
+        if value:
+            return Path(value)
+    raise ConfigError(
+        "No LUFlow folder configured. Add luflow_dir under [paths] in "
+        "configs/paths.toml, or set NADMON_LUFLOW_DIR."
+    )

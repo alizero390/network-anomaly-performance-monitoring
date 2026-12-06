@@ -8,3 +8,7 @@ data_dir = "E:/UNSW-Dataset Original"
 # Improved CIC-IDS-2017 (Engelen et al. 2021; Liu et al. 2022): folder holding
 # monday.csv ... friday.csv. Overridden by NADMON_CICIDS2017_DIR.
 cicids2017_dir = "E:/CICIDS2017_improved original"
+
+# LUFlow (Lancaster University; github.com/ruzzzzz/LUFlow, commit db78471): the cloned
+# repository folder holding 2020/06/2020.06.19.zip ... Overridden by NADMON_LUFLOW_DIR.
+luflow_dir = "E:/LUFlow"
