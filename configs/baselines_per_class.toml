@@ -1,0 +1,61 @@
+# Baseline settings calibrated on February validation (RESEARCH_DECISIONS.md D25: detectors on per-class error streams).
+# Written by scripts/run_baselines.py. Commit before the test run; the test run
+# uses these values unchanged.
+calibrated_on = "February validation"
+quick_run = false
+river_version = "0.27.0"
+
+[label_free]
+cbpe_reference = 0.973275292826283
+atc_threshold = 0.6599999999999999
+atc_reference = 0.989262631894113
+atc_margin = 0.0030626318941130437
+ks_threshold = 0.008299999999999974
+
+[detectors.DDM]
+parameter = "drift_threshold"
+default = 3.0
+p100 = { value = 20.0, met = false, default_stable_alarm_rate = 0.95 }
+p50 = { value = 20.0, met = false, default_stable_alarm_rate = 0.99 }
+p20 = { value = 20.0, met = false, default_stable_alarm_rate = 0.99 }
+alert_first = { value = 20.0, met = false, default_stable_alarm_rate = 0.97 }
+
+[detectors.EDDM]
+parameter = "beta"
+default = 0.9
+p100 = { value = 0.3, met = true, default_stable_alarm_rate = 0.99 }
+p50 = { value = 0.3, met = true, default_stable_alarm_rate = 1.0 }
+p20 = { value = 0.3, met = true, default_stable_alarm_rate = 1.0 }
+alert_first = { value = 0.4, met = true, default_stable_alarm_rate = 0.99 }
+
+[detectors.ADWIN]
+parameter = "delta"
+default = 0.002
+p100 = { value = 0.02, met = true, default_stable_alarm_rate = 0.0 }
+p50 = { value = 0.01, met = true, default_stable_alarm_rate = 0.0 }
+p20 = { value = 0.02, met = true, default_stable_alarm_rate = 0.0 }
+alert_first = { value = 0.02, met = true, default_stable_alarm_rate = 0.0 }
+
+[detectors.HDDM_A]
+parameter = "drift_confidence"
+default = 0.001
+p100 = { value = 0.005, met = true, default_stable_alarm_rate = 0.0 }
+p50 = { value = 0.005, met = true, default_stable_alarm_rate = 0.0 }
+p20 = { value = 0.01, met = true, default_stable_alarm_rate = 0.0 }
+alert_first = { value = 0.005, met = true, default_stable_alarm_rate = 0.0 }
+
+[detectors.HDDM_W]
+parameter = "drift_confidence"
+default = 0.001
+p100 = { value = 0.05, met = true, default_stable_alarm_rate = 0.0 }
+p50 = { value = 0.05, met = true, default_stable_alarm_rate = 0.0 }
+p20 = { value = 0.05, met = true, default_stable_alarm_rate = 0.0 }
+alert_first = { value = 0.02, met = true, default_stable_alarm_rate = 0.0 }
+
+[detectors.PageHinkley]
+parameter = "threshold"
+default = 50.0
+p100 = { value = 50.0, met = true, default_stable_alarm_rate = 0.02 }
+p50 = { value = 50.0, met = true, default_stable_alarm_rate = 0.0 }
+p20 = { value = 30.0, met = true, default_stable_alarm_rate = 0.0 }
+alert_first = { value = 50.0, met = true, default_stable_alarm_rate = 0.0 }

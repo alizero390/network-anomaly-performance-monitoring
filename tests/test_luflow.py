@@ -142,3 +142,26 @@ def test_training_sample_keeps_class_shares_and_the_cap():
     assert tr.training_sample(pool, n=5000).equals(pool)
     pd.testing.assert_frame_equal(tr.training_sample(pool, 100, 0), got)  # reproducible
     assert "proto" in tr.CATEGORICAL and "proto" not in tr.NUMERIC
+
+
+def test_luflow_config_round_trip_and_mismatch():
+    import importlib.util
+    import sys
+    import tomllib
+    from types import SimpleNamespace
+
+    from nadmon.config import PROJECT_DIR
+
+    sys.path.insert(0, str(PROJECT_DIR / "scripts"))
+    path = PROJECT_DIR / "scripts" / "run_luflow.py"
+    spec = importlib.util.spec_from_file_location("run_luflow", path)
+    rl = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rl)
+    cal = SimpleNamespace(pi0=0.4, recall=0.99, n_min=12, reference_f1_calibrated=0.98,
+                          reference_f1=0.97)
+    setup = {"cbpe_reference": 0.97, "atc_threshold": 0.8, "atc_reference": 0.99,
+             "atc_margin": 0.01, "ks_threshold": 0.02}
+    saved = tomllib.loads(rl.config_text({"rf": (cal, setup)}))
+    assert rl.matches(saved["rf"], cal, setup)
+    assert not rl.matches(saved["rf"], SimpleNamespace(**{**vars(cal), "pi0": 0.41}), setup)
+    assert not rl.matches(saved["rf"], cal, {**setup, "ks_threshold": 0.03})
