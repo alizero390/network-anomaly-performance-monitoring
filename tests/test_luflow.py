@@ -125,3 +125,20 @@ def test_prepare_script_builds_one_window_per_day_with_a_file(tmp_path, monkeypa
     pool = pd.read_csv(root.parent / "luflow_prepared" / "train_pool.csv.gz")
     assert set(pd.to_datetime(pool["time_start"], unit="us").dt.date.astype(str)) <= {
         "2020-07-29", "2020-07-30", "2020-07-31"}
+
+
+def test_training_sample_keeps_class_shares_and_the_cap():
+    import importlib.util
+
+    from nadmon.config import PROJECT_DIR
+
+    path = PROJECT_DIR / "scripts" / "train_luflow.py"
+    spec = importlib.util.spec_from_file_location("train_luflow", path)
+    tr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tr)
+    pool = pd.DataFrame({"y": [1] * 300 + [0] * 700, "a": range(1000)})
+    got = tr.training_sample(pool, n=100, seed=0)
+    assert len(got) == 100 and got["y"].sum() == 30
+    assert tr.training_sample(pool, n=5000).equals(pool)
+    pd.testing.assert_frame_equal(tr.training_sample(pool, 100, 0), got)  # reproducible
+    assert "proto" in tr.CATEGORICAL and "proto" not in tr.NUMERIC
