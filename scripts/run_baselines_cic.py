@@ -13,6 +13,10 @@ on UNSW-NB15 validation; label-free thresholds come from the Thursday validation
 Ground truth, events and the judging of alarms as true, false or borderline follow D20
 (nadmon.natural_bias). Outputs in results/baselines/cic2_<model>/: windows.csv,
 draws.csv.gz, table.csv, label_free.csv, run.json.
+
+--per-class (D25): each detector reads a miss stream and a false-positive stream, with
+the values tuned in configs/baselines_per_class.toml; outputs in
+results/baselines_per_class/cic2_<model>/.
 """
 
 from __future__ import annotations
@@ -39,6 +43,7 @@ from nadmon.provenance import run_metadata
 RESULTS = PROJECT_DIR / "results"
 STRATEGIES = PROJECT_DIR / "configs" / "strategies.toml"
 BASELINES = PROJECT_DIR / "configs" / "baselines.toml"
+PER_CLASS_BASELINES = PROJECT_DIR / "configs" / "baselines_per_class.toml"
 COLUMNS = ["TrueLabel", "Prediction", "AttackProbability"]
 
 
@@ -52,7 +57,7 @@ def load(run_dir, name: str) -> pd.DataFrame:
 def tuned_values() -> dict[tuple[str, str], float]:
     cfg = tomllib.loads(BASELINES.read_text(encoding="utf-8"))
     if cfg["quick_run"]:
-        raise SystemExit("configs/baselines.toml comes from a quick run.")
+        raise SystemExit(f"{BASELINES.name} comes from a quick run.")
     return {
         (name, pol): float(v["value"])
         for name, d in cfg["detectors"].items()
@@ -113,12 +118,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", choices=["rf", "hgb"], required=True)
     parser.add_argument("--draws", type=int, default=50)
+    parser.add_argument("--per-class", action="store_true", help="D25 per-class streams")
     args = parser.parse_args()
     start = time.time()
+    global BASELINES
+    if args.per_class:
+        BASELINES = PER_CLASS_BASELINES
 
     run_name = f"cic2_{args.model}"
     run_dir = RESULTS / "runs" / run_name
-    out = RESULTS / "baselines" / run_name
+    out = RESULTS / ("baselines_per_class" if args.per_class else "baselines") / run_name
     out.mkdir(parents=True, exist_ok=True)
     cfg = frozen.read_config(STRATEGIES)
     s = frozen.settings_from_config(cfg)
@@ -175,7 +184,12 @@ def main() -> None:
             runs[pol] = {}
             for name, spec in bl.DETECTORS.items():
                 for setting, v in (("default", spec.default), ("tuned", tuned[(name, pol)])):
-                    data, _ = bl.error_stream_alarms(y, p, mask, 0, W, spec.make(v))
+                    if args.per_class:
+                        data, _ = bl.per_class_alarms(
+                            y, p, mask, 0, W, lambda spec=spec, v=v: spec.make(v)
+                        )
+                    else:
+                        data, _ = bl.error_stream_alarms(y, p, mask, 0, W, spec.make(v))
                     runs[pol][f"{name}_{setting}"] = data
         for c, cond in enumerate(conditions):
             for r in nb.run_condition(y, p, cond, cal, s, truth, s.seed + 1000 * (c + 1) + d):
@@ -208,6 +222,7 @@ def main() -> None:
     info = {
         "run": run_name,
         "draws": args.draws,
+        "per_class": args.per_class,
         "windows": n,
         "events": [list(map(int, e)) for e in truth.events],
         "reference_f1_calibrated": cal.reference_f1_calibrated,
