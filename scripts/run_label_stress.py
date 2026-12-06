@@ -17,7 +17,8 @@ stress is added after the label draw with a seed of its own (nadmon.label_stress
                                 (alert-first: only records without an alert)
 
 As in the D24 amendment, a detector runs once per labelling policy and the d5/d10 rows
-shift its alarm times; B is computed for every label condition.
+shift its alarm times; B is computed for every label condition. D26 amendment: B and
+B_ipw_ess run on all streams, the detectors on the first 50 streams of each scenario.
 
 Outputs in results/label_stress/<partition>[_quick]/: run.json, stream_results.csv.gz,
 summary.csv, parts/ (one file per scenario, for resuming).
@@ -52,6 +53,7 @@ OUT_ROOT = PROJECT_DIR / "results" / "label_stress"
 D24_CONFIG = PROJECT_DIR / "configs" / "baselines.toml"
 D25_CONFIG = PROJECT_DIR / "configs" / "baselines_per_class.toml"
 STRESSES = [f"noise{round(r * 100):02d}" for r in ls.NOISE_RATES] + ["audit_half"]
+DETECTOR_STREAMS = 50  # D26 amendment: detectors on the first 50 streams per scenario
 G = rb.G
 
 
@@ -103,7 +105,8 @@ def _stream(job: tuple[int, int]) -> list[dict]:
     rows = []
     for t, stress in enumerate(STRESSES):
         base = {"stress": stress, "scenario": scen.name, "harmful": harmful, "stream": k}
-        runs = detectors_under_stress(t, y, p, idx, seed, stop) if G["detectors"] else {}
+        with_detectors = G["detectors"] and k < G["detector_streams"]
+        runs = detectors_under_stress(t, y, p, idx, seed, stop) if with_detectors else {}
         for c, cond in enumerate(G["conditions"]):
             cb = {**base, "condition": cond.name, "delay": cond.delay}
             s_seed = seed + 1000 * (c + 1)
@@ -193,7 +196,7 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
 
     G.update(settings=s, cal=cal, conditions=ex.label_conditions(s), d24=d24, d25=d25,
-             detectors=not args.no_detectors)
+             detectors=not args.no_detectors, detector_streams=DETECTOR_STREAMS)
     print(f"1. Loading the {args.partition} partition ...", flush=True)
     part, _ = rb.load(args.partition)
     if args.partition == "validation":
@@ -215,6 +218,7 @@ def main() -> None:
         "partition": args.partition,
         "quick": args.quick,
         "detectors": not args.no_detectors,
+        "detector_streams_per_scenario": DETECTOR_STREAMS,
         "stresses": STRESSES,
         "audit_drift_start_window": ls.AUDIT_DRIFT_START + 1,
         "streams_per_scenario": s.n_streams,
