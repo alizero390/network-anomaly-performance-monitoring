@@ -1,0 +1,30 @@
+{
+  "run": "cic2_hgb",
+  "baselines_config_sha256": "704b3a593f0e1c01f258bd678b3494643d4099a6861074bcc3067d3c11d49fb6",
+  "draws": "           condition   strategy  ...               method  draw\n0            d0_p100          B  ...                    B     0\n1            d0_p100  B_ipw_ess  ...            B_ipw_ess     0\n2            d0_p100        NaN  ...          DDM_default     0\n3            d0_p100        NaN  ...            DDM_tuned     0\n4            d0_p100        NaN  ...         EDDM_default     0\n...              ...        ...  ...                  ...   ...\n6995  d5_alert_first        NaN  ...         HDDM_A_tuned    49\n6996  d5_alert_first        NaN  ...       HDDM_W_default    49\n6997  d5_alert_first        NaN  ...         HDDM_W_tuned    49\n6998  d5_alert_first        NaN  ...  PageHinkley_default    49\n6999  d5_alert_first        NaN  ...    PageHinkley_tuned    49\n\n[7000 rows x 10 columns]",
+  "per_class": true,
+  "windows": 109,
+  "events": [],
+  "reference_f1_calibrated": 0.6809346490411469,
+  "reference_share": 0.39133773020028945,
+  "label_free_setup": {
+    "cbpe_reference": 0.6809346490411469,
+    "atc_threshold": 0.9999114379794933,
+    "atc_reference": 0.8086092422585314,
+    "atc_margin": 0.4038092422585314,
+    "ks_threshold": 0.5511999999999999
+  },
+  "minutes": 28.8,
+  "created_utc": "2026-12-06T17:06:33+00:00",
+  "git_commit": "3dc6d2e873140eb20280912ceca1a07aacaa570d",
+  "git_uncommitted_changes": false,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}
