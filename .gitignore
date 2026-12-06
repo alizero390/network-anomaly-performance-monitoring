@@ -53,3 +53,6 @@ desktop.ini
 service_data/
 *.db-wal
 *.db-shm
+
+# Small made-up test fixtures are kept (the data/ rule above would hide them)
+!tests/data/
