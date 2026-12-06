@@ -122,3 +122,39 @@ def test_threshold_rule_and_calibration_follow_strategy_a():
     q = bl.calibrate_threshold(stable, target=0.0)
     assert q > 0.3
     assert bl.threshold_alarms(np.array([0.4, 0.4, 0.0]), 0.35) == [1]
+
+
+def test_per_class_streams_separate_misses_from_false_positives():
+    W = 4
+    # Window 0: misses on two attacks that sit between normal records, so in one mixed
+    # error stream the two errors are not consecutive; on the miss stream they are.
+    y = np.array([1, 0, 1, 0, 0, 0, 0, 0])
+    p = np.array([0, 0, 0, 0, 0, 0, 0, 0])
+    labelled = np.ones(8, dtype=bool)
+    mixed, _ = bl.error_stream_alarms(y, p, labelled, 0, W, FireOnSecondError())
+    data, times = bl.per_class_alarms(y, p, labelled, 2, W, FireOnSecondError)
+    assert mixed == []
+    assert data == [0] and times == [2]
+
+
+def test_per_class_merges_both_streams_once_per_window():
+    W = 4
+    # Window 0: two misses (miss stream); window 1: two false positives (FP stream)
+    # and two misses as well, which is still one alarm on window 1.
+    y = np.array([1, 1, 0, 0, 1, 1, 0, 0])
+    p = np.array([0, 0, 0, 0, 0, 0, 1, 1])
+    data, times = bl.per_class_alarms(y, p, np.ones(8, bool), 0, W, FireOnSecondError)
+    assert data == [0, 1] and times == [0, 1]
+
+
+def test_per_class_ignores_unlabelled_records_and_respects_stopping_rule():
+    W = 4
+    y = np.array([1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0])
+    p = np.zeros(12, dtype=int)
+    labelled = np.ones(12, dtype=bool)
+    labelled[1] = False  # window 0 keeps only one labelled miss: no alarm
+    data, _ = bl.per_class_alarms(y, p, labelled, 0, W, FireOnSecondError)
+    assert data == [1, 2]
+    # Harmless stream: the first alarm decides it, later ones are not counted.
+    data, _ = bl.per_class_alarms(y, p, labelled, 0, W, FireOnSecondError, bl.decided(0, False))
+    assert data == [1]

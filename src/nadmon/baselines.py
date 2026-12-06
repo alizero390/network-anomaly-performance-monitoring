@@ -142,6 +142,43 @@ def error_stream_alarms(
     return data, times
 
 
+def per_class_alarms(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    labelled: np.ndarray,
+    delay: int,
+    window_size: int,
+    make_detector: Callable[[], object],
+    stop_when: Callable[[int], bool] | None = None,
+) -> tuple[list[int], list[int]]:
+    """D25: one detector on the miss stream, one on the false-positive stream.
+
+    The miss stream is the labelled attacks (1 = attack predicted normal); the
+    false-positive stream is the labelled normal records (1 = normal predicted attack).
+    Each gets a fresh detector from ``make_detector`` and is read exactly as in
+    :func:`error_stream_alarms` (same order, same release times). An alarm on either
+    stream is an alarm on its window, counted once per window. With ``stop_when``, the
+    merged alarms are cut after the first window where it returns True, so scoring
+    matches a single detector stopped at the same point.
+
+    Returns (alarm data windows, alarm times).
+    """
+    lab = np.asarray(labelled, dtype=bool)
+    attack = np.asarray(y_true) == 1
+    windows: set[int] = set()
+    for mask in (lab & attack, lab & ~attack):
+        data, _ = error_stream_alarms(
+            y_true, y_pred, mask, delay, window_size, make_detector(), stop_when
+        )
+        windows.update(data)
+    data = []
+    for w in sorted(windows):
+        data.append(w)
+        if stop_when is not None and stop_when(w):
+            break
+    return data, [w + delay for w in data]
+
+
 def decided(onset: int, harmful: bool) -> Callable[[int], bool]:
     """Stopping rule for scoring: the first alarm on a harmless stream already makes it a
     false alert; on a harmful stream the first alarm at or after the onset is the
