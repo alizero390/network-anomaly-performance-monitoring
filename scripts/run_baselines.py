@@ -19,6 +19,11 @@ twice, and runs the same grid on the test partition plus the real test windows.
 
 Outputs in results/baselines/<partition>[_quick]/: run.json, stream_results.csv.gz,
 summary.csv, overview.csv, natural.csv, parts/ (one file per scenario, for resuming).
+
+--per-class (D25): each detector reads a miss stream and a false-positive stream instead
+of one error stream; settings in configs/baselines_per_class.toml, outputs in
+results/baselines_per_class/. B and the label-free methods are rerun unchanged, and the
+validation run checks that their settings equal those of D24.
 """
 
 from __future__ import annotations
@@ -49,6 +54,9 @@ RESULTS = PROJECT_DIR / "results"
 STRATEGIES = PROJECT_DIR / "configs" / "strategies.toml"
 CONFIG = PROJECT_DIR / "configs" / "baselines.toml"
 OUT_ROOT = RESULTS / "baselines"
+# D25: the same run with each detector on per-class error streams (--per-class).
+PER_CLASS_CONFIG = PROJECT_DIR / "configs" / "baselines_per_class.toml"
+PER_CLASS_OUT = RESULTS / "baselines_per_class"
 LABEL_FREE = ("CBPE", "ATC", "OutputKS")
 B_VARIANTS = ("B", "B_ipw_ess")
 
@@ -162,6 +170,17 @@ def policy_mask(idx: np.ndarray, p: np.ndarray, c: int, seed: int) -> np.ndarray
     )
 
 
+def detector_alarms(y, p, mask, spec: bl.DetectorSpec, value, stop) -> list[int]:
+    """Alarm data windows of one detector setting at delay 0: one error stream (D24), or
+    a miss stream and a false-positive stream with --per-class (D25)."""
+    W = G["settings"].window_size
+    if G.get("per_class"):
+        data, _ = bl.per_class_alarms(y, p, mask, 0, W, lambda: spec.make(value), stop)
+    else:
+        data, _ = bl.error_stream_alarms(y, p, mask, 0, W, spec.make(value), stop_when=stop)
+    return data
+
+
 # ----------------------------------------------------------------------------
 # Calibration on stable validation streams
 # ----------------------------------------------------------------------------
@@ -182,9 +201,7 @@ def _calibrate_detector(task: tuple[str, str]) -> tuple[tuple[str, str], dict]:
     def alarmed_streams(v, give_up: bool) -> int:
         alarmed = 0
         for y, p, masks in streams:
-            data, _ = bl.error_stream_alarms(
-                y, p, masks[pol], 0, s.window_size, spec.make(v), stop_when=lambda w: True
-            )
+            data = detector_alarms(y, p, masks[pol], spec, v, lambda w: True)
             alarmed += bool(data)
             if give_up and alarmed > allowed:
                 break
@@ -230,7 +247,6 @@ def calibrate(workers: int) -> dict:
 
 def detector_runs(y, p, idx, seed_of, stop) -> dict[str, dict[str, list[int]]]:
     """Per labelling policy: alarm data windows of every detector setting (delay 0)."""
-    s = G["settings"]
     out = {}
     for pol, c in policies(G["conditions"]).items():
         mask = policy_mask(idx, p, c, seed_of(c))
@@ -238,9 +254,7 @@ def detector_runs(y, p, idx, seed_of, stop) -> dict[str, dict[str, list[int]]]:
         for name, spec in bl.DETECTORS.items():
             tuned = G["frozen"]["tuned"][(name, pol)]["value"]
             for setting, v in (("default", spec.default), ("tuned", tuned)):
-                data, _ = bl.error_stream_alarms(
-                    y, p, mask, 0, s.window_size, spec.make(v), stop_when=stop
-                )
+                data = detector_alarms(y, p, mask, spec, v, stop)
                 runs[f"{name}_{setting}"] = data
         out[pol] = runs
     return out
@@ -347,7 +361,8 @@ def run_natural(part: ex.Partition, score: np.ndarray) -> pd.DataFrame:
 
 def write_config(frozen_values: dict, lf: dict, quick: bool, path) -> None:
     lines = [
-        "# Baseline settings calibrated on February validation (RESEARCH_DECISIONS.md D24).",
+        "# Baseline settings calibrated on February validation (RESEARCH_DECISIONS.md "
+        + ("D25: detectors on per-class error streams)." if G.get("per_class") else "D24)."),
         "# Written by scripts/run_baselines.py. Commit before the test run; the test run",
         "# uses these values unchanged.",
         'calibrated_on = "February validation"',
@@ -392,6 +407,14 @@ def read_config(path) -> dict:
     }
 
 
+def same_label_free(a: dict, b: dict) -> bool:
+    """D25 reruns the label-free methods on the same streams as D24: their settings must
+    come out identical (a check that the streams and label draws are reproduced)."""
+    keys = ("cbpe_reference", "atc_threshold", "atc_reference", "atc_margin", "ks_threshold")
+    return all(np.isclose(a["label_free"][k], b["label_free"][k], rtol=0, atol=1e-12)
+               for k in keys)
+
+
 def summarise(results: pd.DataFrame, out) -> pd.DataFrame:
     res = results.rename(columns={"method": "strategy"})
     summary = ev.summarise(res, ["scenario", "condition", "strategy"])
@@ -407,12 +430,12 @@ def guards(args) -> dict:
         raise SystemExit(f"{CONFIG} not found: run the full validation first.")
     cfg = read_config(CONFIG)
     if cfg["quick"]:
-        raise SystemExit("configs/baselines.toml comes from a quick run.")
+        raise SystemExit(f"{CONFIG.name} comes from a quick run.")
     committed = frozen.committed_unchanged(CONFIG, PROJECT_DIR)
     if committed is False:
-        raise SystemExit("configs/baselines.toml has uncommitted changes. Commit it first.")
+        raise SystemExit(f"{CONFIG.name} has uncommitted changes. Commit it first.")
     if committed is None and not args.confirm_committed:
-        raise SystemExit("Commit configs/baselines.toml, then run with --confirm-committed.")
+        raise SystemExit(f"Commit {CONFIG.name}, then run with --confirm-committed.")
     if (OUT_ROOT / "test" / "run.json").is_file():
         raise SystemExit("A baseline test run already exists: the test partition is used once.")
     return cfg
@@ -429,7 +452,17 @@ def main() -> None:
         action="store_true",
         help="validation: reuse configs/baselines.toml instead of calibrating again",
     )
+    parser.add_argument(
+        "--per-class",
+        action="store_true",
+        help="D25: detectors on a miss stream and a false-positive stream; own config "
+        "(configs/baselines_per_class.toml) and outputs (results/baselines_per_class/)",
+    )
     args = parser.parse_args()
+    global CONFIG, OUT_ROOT
+    if args.per_class:
+        CONFIG, OUT_ROOT = PER_CLASS_CONFIG, PER_CLASS_OUT
+        G["per_class"] = True
     if args.quick and args.partition == "test":
         raise SystemExit("--quick is for validation only.")
 
@@ -452,7 +485,7 @@ def main() -> None:
         saved = test_cfg["label_free"]
         for key in ("cbpe_reference", "atc_threshold", "atc_reference"):
             if not np.isclose(saved[key], lf[key], rtol=0, atol=1e-12):
-                raise SystemExit(f"{key} differs from configs/baselines.toml: not frozen.")
+                raise SystemExit(f"{key} differs from {CONFIG.name}: not frozen.")
 
     G.update(settings=s, cal=cal, lf=lf, conditions=ex.label_conditions(s))
     if args.partition == "validation":
@@ -474,7 +507,7 @@ def main() -> None:
 
     if args.partition == "validation" and args.use_frozen:
         G["frozen"] = read_config(CONFIG)
-        print("2. Calibration: reusing the frozen configs/baselines.toml")
+        print(f"2. Calibration: reusing the frozen {CONFIG.name}")
     elif args.partition == "validation":
         print(f"2. Calibration on {s.n_calibration} stable streams x "
               f"{len(G['conditions'])} label conditions ...", flush=True)
@@ -483,6 +516,12 @@ def main() -> None:
         write_config(frozen_values, lf, args.quick, cfg_path)
         G["frozen"] = read_config(cfg_path)
         print(f"   written to {cfg_path}")
+        if args.per_class and not args.quick:
+            d24 = read_config(PROJECT_DIR / "configs" / "baselines.toml")
+            same = same_label_free(G["frozen"], d24)
+            print(f"   label-free settings identical to D24: {same}")
+            if not same:
+                raise SystemExit("Label-free settings differ from D24: streams not reproduced.")
     else:
         G["frozen"] = test_cfg
 
@@ -498,6 +537,7 @@ def main() -> None:
 
     info = {
         "partition": args.partition,
+        "per_class": args.per_class,
         "quick": args.quick,
         "streams_per_scenario": s.n_streams,
         "calibration_streams": s.n_calibration,

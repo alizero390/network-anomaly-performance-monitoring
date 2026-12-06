@@ -158,3 +158,39 @@ def test_per_class_ignores_unlabelled_records_and_respects_stopping_rule():
     # Harmless stream: the first alarm decides it, later ones are not counted.
     data, _ = bl.per_class_alarms(y, p, labelled, 0, W, FireOnSecondError, bl.decided(0, False))
     assert data == [1]
+
+
+def _run_baselines_script():
+    import importlib.util
+
+    from nadmon.config import PROJECT_DIR
+
+    path = PROJECT_DIR / "scripts" / "run_baselines.py"
+    spec = importlib.util.spec_from_file_location("run_baselines", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_script_switches_between_one_stream_and_per_class_streams():
+    from types import SimpleNamespace
+
+    rb = _run_baselines_script()
+    spec = bl.DetectorSpec("fake", lambda v: FireOnSecondError(), "none", 0, (0,))
+    y = np.array([1, 0, 1, 0, 0, 0, 0, 0])
+    p = np.zeros(8, dtype=int)
+    mask = np.ones(8, dtype=bool)
+    rb.G.clear()
+    rb.G["settings"] = SimpleNamespace(window_size=4)
+    assert rb.detector_alarms(y, p, mask, spec, 0, None) == []  # D24: one mixed stream
+    rb.G["per_class"] = True
+    assert rb.detector_alarms(y, p, mask, spec, 0, None) == [0]  # D25: miss stream
+    rb.G.clear()
+
+
+def test_same_label_free_detects_any_difference():
+    rb = _run_baselines_script()
+    keys = ("cbpe_reference", "atc_threshold", "atc_reference", "atc_margin", "ks_threshold")
+    a = {"label_free": dict.fromkeys(keys, 0.5)}
+    b = {"label_free": {**a["label_free"], "ks_threshold": 0.51}}
+    assert rb.same_label_free(a, a) and not rb.same_label_free(a, b)
