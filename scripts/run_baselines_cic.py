@@ -120,7 +120,6 @@ def main() -> None:
     parser.add_argument("--draws", type=int, default=50)
     parser.add_argument("--per-class", action="store_true", help="D25 per-class streams")
     args = parser.parse_args()
-    start = time.time()
     global BASELINES
     if args.per_class:
         BASELINES = PER_CLASS_BASELINES
@@ -132,9 +131,19 @@ def main() -> None:
     cfg = frozen.read_config(STRATEGIES)
     s = frozen.settings_from_config(cfg)
     tuned = tuned_values()
-
-    print(f"1. Reference from the Thursday validation half ({run_name}) ...")
     val = load(run_dir, "validation")
+    fri = load(run_dir, "monitor")
+    monitor(val, fri, s, cfg, tuned, args.draws, args.per_class, out,
+            {"run": run_name, "baselines_config_sha256": frozen.config_hash(BASELINES)})
+
+
+def monitor(val: pd.DataFrame, fri: pd.DataFrame, s: ex.Settings, cfg: dict, tuned: dict,
+            draws: int, per_class: bool, out, info_extra: dict) -> pd.DataFrame:
+    """Every method on one monitored stream in time order (D20 rules); shared by CIC
+    Friday and the LUFlow test period. ``val`` and ``fri`` hold COLUMNS; ``fri`` is cut
+    to whole windows. Writes label_free.csv, draws.csv.gz, table.csv and run.json."""
+    start = time.time()
+    print("1. Reference from the validation predictions ...")
     yv = val["TrueLabel"].to_numpy(dtype=int)
     cal = lbs.model_reference(
         frozen.calibration_from_config(cfg), yv, val["Prediction"].to_numpy(dtype=int)
@@ -143,8 +152,7 @@ def main() -> None:
     print(f"   recall {cal.recall:.4f}, n_min {cal.n_min}, calibrated F1 "
           f"{cal.reference_f1_calibrated:.4f}, share {cal.pi0:.3f}")
 
-    print("2. Friday ground truth ...")
-    fri = load(run_dir, "monitor")
+    print("2. Ground truth of the monitored stream ...")
     W = s.window_size
     n = len(fri) // W
     y = fri["TrueLabel"].to_numpy(dtype=int)[: n * W]
@@ -171,9 +179,9 @@ def main() -> None:
     for c, cond in enumerate(conditions):
         if cond.mode == "alert_first" or cond.delay == 0:
             first_of.setdefault(policy_of(cond), c)
-    print(f"4. {len(conditions)} label conditions x {args.draws} draws ...", flush=True)
+    print(f"4. {len(conditions)} label conditions x {draws} draws ...", flush=True)
     rows = []
-    for d in range(args.draws):
+    for d in range(draws):
         runs = {}
         for pol, c in first_of.items():
             cond = conditions[c]
@@ -184,7 +192,7 @@ def main() -> None:
             runs[pol] = {}
             for name, spec in bl.DETECTORS.items():
                 for setting, v in (("default", spec.default), ("tuned", tuned[(name, pol)])):
-                    if args.per_class:
+                    if per_class:
                         data, _ = bl.per_class_alarms(
                             y, p, mask, 0, W, lambda spec=spec, v=v: spec.make(v)
                         )
@@ -201,7 +209,7 @@ def main() -> None:
                 rows.append({"condition": cond.name, "method": method, "draw": d,
                              **nb.score(alarms, verdicts, truth)})
         if (d + 1) % 10 == 0:
-            print(f"   {d + 1}/{args.draws} draws", flush=True)
+            print(f"   {d + 1}/{draws} draws", flush=True)
     draws = pd.DataFrame(rows)
     draws.to_csv(out / "draws.csv.gz", index=False, lineterminator="\n")
     table = (
@@ -220,15 +228,14 @@ def main() -> None:
     )
     table.to_csv(out / "table.csv", index=False, lineterminator="\n")
     info = {
-        "run": run_name,
-        "draws": args.draws,
-        "per_class": args.per_class,
+        **info_extra,
+        "draws": draws,
+        "per_class": per_class,
         "windows": n,
         "events": [list(map(int, e)) for e in truth.events],
         "reference_f1_calibrated": cal.reference_f1_calibrated,
         "reference_share": cal.pi0,
         "label_free_setup": lf["setup"],
-        "baselines_config_sha256": frozen.config_hash(BASELINES),
         "minutes": round((time.time() - start) / 60, 1),
         **run_metadata(),
     }
@@ -239,6 +246,7 @@ def main() -> None:
     print(rand.groupby("method", sort=False)[["detection_rate", "any_false_alarm",
                                                "median_delay"]].mean().round(3).to_string())
     print(f"\nDone in {info['minutes']} minutes. Outputs in {out}")
+    return table
 
 
 if __name__ == "__main__":
