@@ -1,0 +1,43 @@
+{
+  "run": "kyoto_hgb",
+  "configs_sha256": {
+    "kyoto.toml": "1558fdfe959372052451b7f928303b3d21f107a24c3269746c8d1d13946d0ac3",
+    "baselines.toml": "6de1bc089b1f4975eb68a5de3475966fe0987c8aa03530897716d065e0ea753d",
+    "baselines_per_class.toml": "704b3a593f0e1c01f258bd678b3494643d4099a6861074bcc3067d3c11d49fb6",
+    "pr_baseline.toml": "cde936b815bcf576d3a5166d78ccfa92f26472e96e29812a8cb765bbd3858b18",
+    "av_dr.toml": "09e29bc8bccdfac0b2902288f21b63966bc7e9d8828cb6cab9b3c8123a87aaeb"
+  },
+  "test_windows": 60,
+  "test_attack_share": 0.7442866666666667,
+  "draws": "           condition   strategy  ...               method  draw\n0            d0_p100          B  ...                    B     0\n1            d0_p100  B_ipw_ess  ...            B_ipw_ess     0\n2            d0_p100        NaN  ...          DDM_default     0\n3            d0_p100        NaN  ...            DDM_tuned     0\n4            d0_p100        NaN  ...         EDDM_default     0\n...              ...        ...  ...                  ...   ...\n6995  d5_alert_first        NaN  ...         HDDM_A_tuned    49\n6996  d5_alert_first        NaN  ...       HDDM_W_default    49\n6997  d5_alert_first        NaN  ...         HDDM_W_tuned    49\n6998  d5_alert_first        NaN  ...  PageHinkley_default    49\n6999  d5_alert_first        NaN  ...    PageHinkley_tuned    49\n\n[7000 rows x 10 columns]",
+  "per_class": true,
+  "windows": 60,
+  "events": [
+    [
+      29,
+      59
+    ]
+  ],
+  "reference_f1_calibrated": 0.9686892095336367,
+  "reference_share": 0.4837,
+  "label_free_setup": {
+    "cbpe_reference": 0.9687474744057452,
+    "atc_threshold": 0.7325729905416525,
+    "atc_reference": 0.96915,
+    "atc_margin": 0.06215000099999993,
+    "ks_threshold": 0.350250001
+  },
+  "minutes": 13.6,
+  "created_utc": "2026-12-07T13:21:07+00:00",
+  "git_commit": "514cfe8c6cb2240b5abb416f2ccbc47eaf6909dd",
+  "git_uncommitted_changes": false,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}
