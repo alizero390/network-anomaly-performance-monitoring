@@ -1,0 +1,21 @@
+method,condition,windows,alarms,alarm_windows
+PR_error,d0_p100,87,0,
+PR_per_class,d0_p100,87,4,2 44 50 53
+PR_error,d0_p50,87,0,
+PR_per_class,d0_p50,87,3,49 50 53
+PR_error,d0_p20,87,0,
+PR_per_class,d0_p20,87,1,50
+PR_error,d5_p100,87,0,
+PR_per_class,d5_p100,87,4,2 44 50 53
+PR_error,d5_p50,87,0,
+PR_per_class,d5_p50,87,3,49 50 53
+PR_error,d5_p20,87,0,
+PR_per_class,d5_p20,87,1,50
+PR_error,d10_p100,87,0,
+PR_per_class,d10_p100,87,4,2 44 50 53
+PR_error,d10_p50,87,0,
+PR_per_class,d10_p50,87,3,49 50 53
+PR_error,d10_p20,87,0,
+PR_per_class,d10_p20,87,1,50
+PR_error,d5_alert_first,87,7,5 45 46 48 49 50 56
+PR_per_class,d5_alert_first,87,9,5 16 29 45 46 48 49 50 56

@@ -220,8 +220,9 @@ def natural_unsw(thr: dict, s, conditions) -> pd.DataFrame:
 
 
 def stream_draws(val: pd.DataFrame, mon: pd.DataFrame, thr: dict, s, cfg, draws: int,
-                 conditions) -> pd.DataFrame:
-    """One monitored stream (CIC Friday or LUFlow test), draws as run_baselines_cic.monitor."""
+                 conditions) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """One monitored stream (CIC Friday or LUFlow test), draws as run_baselines_cic.monitor;
+    returns the per-draw rows and the table in the format of run_baselines_cic."""
     yv = val["TrueLabel"].to_numpy(dtype=int)
     cal = lbs.model_reference(frozen.calibration_from_config(cfg), yv,
                               val["Prediction"].to_numpy(dtype=int))
@@ -253,10 +254,28 @@ def stream_draws(val: pd.DataFrame, mon: pd.DataFrame, thr: dict, s, cfg, draws:
                 rows.append({"condition": cond.name, "method": method, "draw": d,
                              **nb.score(alarms, verdicts, truth)})
     draws_table = pd.DataFrame(rows)
-    table = (draws_table.drop(columns="draw").groupby(["condition", "method"], sort=False)
-             .mean(numeric_only=True).reset_index())
+    table = (
+        draws_table.assign(
+            detection_rate=draws_table["events_detected"] / draws_table["events"].clip(lower=1),
+            any_false_alarm=draws_table["false_alarms"] > 0,
+        )
+        .groupby(["condition", "method"], sort=False)
+        .agg(
+            detection_rate=("detection_rate", "mean"),
+            any_false_alarm=("any_false_alarm", "mean"),
+            median_delay=("median_delay", "median"),
+            mean_false_alarms=("false_alarms", "mean"),
+        )
+        .reset_index()
+    )
     table["events"] = len(truth.events)
-    return table
+    return draws_table, table
+
+
+def save(name: str, draws_table: pd.DataFrame, table: pd.DataFrame) -> None:
+    (OUT / name).mkdir(exist_ok=True)
+    draws_table.to_csv(OUT / name / "draws.csv.gz", index=False, lineterminator="\n")
+    table.to_csv(OUT / name / "table.csv", index=False, lineterminator="\n")
 
 
 def run_real(args) -> None:
@@ -274,15 +293,13 @@ def run_real(args) -> None:
     for model in ("rf", "hgb"):
         print(f"2. CIC-IDS-2017 Friday, cic2_{model} ...", flush=True)
         run_dir = rbc.RESULTS / "runs" / f"cic2_{model}"
-        table = stream_draws(rbc.load(run_dir, "validation"), rbc.load(run_dir, "monitor"),
-                             cfg_thr[f"cic2_{model}"], s, scfg, args.draws, conditions)
-        (OUT / f"cic2_{model}").mkdir(exist_ok=True)
-        table.to_csv(OUT / f"cic2_{model}" / "table.csv", index=False, lineterminator="\n")
+        save(f"cic2_{model}", *stream_draws(
+            rbc.load(run_dir, "validation"), rbc.load(run_dir, "monitor"),
+            cfg_thr[f"cic2_{model}"], s, scfg, args.draws, conditions))
         print(f"3. LUFlow test period, luflow_{model} ...", flush=True)
-        table = stream_draws(rl.validation(model)[rbc.COLUMNS], rl.test_windows(model),
-                             cfg_thr[f"luflow_{model}"], s, scfg, args.draws, conditions)
-        (OUT / f"luflow_{model}").mkdir(exist_ok=True)
-        table.to_csv(OUT / f"luflow_{model}" / "table.csv", index=False, lineterminator="\n")
+        save(f"luflow_{model}", *stream_draws(
+            rl.validation(model)[rbc.COLUMNS], rl.test_windows(model),
+            cfg_thr[f"luflow_{model}"], s, scfg, args.draws, conditions))
     info = {"draws": args.draws, "config_sha256": frozen.config_hash(CONFIG),
             "minutes": round((time.time() - start) / 60, 1), **run_metadata()}
     (OUT / "real.json").write_text(json.dumps(info, indent=2, default=str) + "\n",
