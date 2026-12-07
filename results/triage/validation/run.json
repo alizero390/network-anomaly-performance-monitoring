@@ -1,0 +1,41 @@
+{
+  "partition": "validation",
+  "quick": false,
+  "capacity": 1000,
+  "epsilons": [
+    0.0,
+    0.01,
+    0.025,
+    0.05
+  ],
+  "delay": 5,
+  "thresholds": {
+    "err": 0.030282607543844625,
+    "miss": 0.12878761457210497,
+    "fp": 0.03316799305276985,
+    "tol_err": 0.018290986443667584,
+    "tol_miss": 0.09236242502899883,
+    "tol_fp": 0.026622675840849874,
+    "ub_err": 0.011991621100177041,
+    "ub_miss": 0.03642518954310614,
+    "ub_fp": 0.0065453172119199765,
+    "recall0": 0.9678680661754484,
+    "fpr0": 0.005419879758487068,
+    "pi0": 0.1980349307407726
+  },
+  "config_sha256": "cde936b815bcf576d3a5166d78ccfa92f26472e96e29812a8cb765bbd3858b18",
+  "streams_per_scenario": 200,
+  "minutes": 6.5,
+  "created_utc": "2026-12-07T09:10:13+00:00",
+  "git_commit": "6ee09bd851b6d20e6ba0ed916a111c81e9b10167",
+  "git_uncommitted_changes": true,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}

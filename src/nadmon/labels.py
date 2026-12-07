@@ -116,6 +116,12 @@ def _sum(values: np.ndarray) -> int | float:
     return int(total) if np.issubdtype(values.dtype, np.integer) else float(total)
 
 
+def _ess(counts: pd.DataFrame, cls: str, i: int, j: int) -> float:
+    sw = counts[f"sw_{cls}"].to_numpy()[i : j + 1].sum()
+    sw2 = counts[f"sw2_{cls}"].to_numpy()[i : j + 1].sum()
+    return float(sw * sw / sw2) if sw2 > 0 else 0.0
+
+
 def pool_cohorts(
     counts: pd.DataFrame,
     rule: PoolingRule,
@@ -128,6 +134,10 @@ def pool_cohorts(
     has ``n_min`` labelled attacks and ``m_min`` labelled normal records, or reaches
     ``max_span`` windows. The next cohort starts after it. A cohort can be evaluated
     once the labels of its last window are released: ``available_at = last + delay``.
+
+    If ``counts`` has the columns sw_attack, sw2_attack, sw_normal and sw2_normal (sums of
+    per-record weights and of squared weights of labelled attacks and normal records, D30),
+    the sizes are Kish effective sample sizes from those sums.
 
     With ``weights = (w_flagged, w_unflagged)`` (raw counts in, approved 2026-11-15, D18),
     the attack and normal sizes are Kish effective sample sizes of the weighted records
@@ -148,7 +158,10 @@ def pool_cohorts(
         while True:
             s_tp, s_fp = _sum(tp[i : j + 1]), _sum(fp[i : j + 1])
             s_fn, s_tn = _sum(fn[i : j + 1]), _sum(tn[i : j + 1])
-            if weights is None:
+            if "sw2_attack" in counts:  # per-record weights (D30): Kish ESS from sums
+                a = _ess(counts, "attack", i, j)
+                m = _ess(counts, "normal", i, j)
+            elif weights is None:
                 a, m = s_tp + s_fn, s_fp + s_tn
             else:
                 wf, wu = weights
