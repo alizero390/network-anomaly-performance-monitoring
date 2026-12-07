@@ -22,6 +22,12 @@ the null. The monitor alarms when (E_miss + E_fp) / 2 >= 2 / delta. Together wit
 reference bounds of D28 (delta/4 each), the chance of any false alarm within the horizon
 is at most delta.
 
+Doubly robust version AV_dr (D32): with a predictor m(s) of the chance that a record is
+an attack given the detector's attack probability s (fitted on validation, fixed before
+monitoring), every record contributes f_i + (L_i / q_i)(g_i - f_i), where g_i is the
+unweighted increment and f_i its prediction, the cap c limiting the predicted class
+probability. The conditional mean is unchanged, so the bound still holds; c = 0 is AV_ipw.
+
 Windows are numbered from 0.
 """
 
@@ -69,6 +75,50 @@ def increments(y: np.ndarray, p: np.ndarray, q: np.ndarray, theta: float, cls: i
     return np.where(y == cls, out, 0.0)
 
 
+def dr_increments(y: np.ndarray, p: np.ndarray, labelled: np.ndarray, q: np.ndarray,
+                  m: np.ndarray, theta: float, cls: int, cap: float,
+                  q_by_prediction: dict[int, float]) -> np.ndarray:
+    """Scaled doubly robust increments of every record (D32), each >= -1.
+
+    ``m`` is the predicted chance that each record is an attack; the predicted class
+    probability (m for the miss stream, 1 - m for the false-positive stream) is capped at
+    ``cap``. ``q_by_prediction`` gives the labelling probability of predicted normal (0)
+    and predicted attack (1) records, used for the worst-case scaling.
+    """
+    if not 0 < theta < 1:
+        raise ValueError("theta must be in (0, 1)")
+    if not 0 <= cap <= 1:
+        raise ValueError("cap must be in [0, 1]")
+    y, p = np.asarray(y), np.asarray(p)
+    lab = np.asarray(labelled, dtype=bool)
+    q, m = np.asarray(q, dtype=float), np.asarray(m, dtype=float)
+    e = (p != cls).astype(float) - theta  # increment if the record is of class cls
+    w = np.minimum(m if cls == 1 else 1.0 - m, cap)
+    f = w * e
+    g = np.where(y == cls, e, 0.0)
+    safe_q = np.where(lab, q, 1.0)
+    out = f + np.where(lab, (g - f) / safe_q, 0.0)
+    return out / -dr_lower_bound(theta, cls, cap, q_by_prediction)
+
+
+def dr_lower_bound(theta: float, cls: int, cap: float, q_by_prediction: dict[int, float]) -> float:
+    """Smallest possible doubly robust increment (negative), over predictions and outcomes.
+
+    Linear in the prediction f and the outcome g, so the minimum is at a corner:
+    f in {0, cap * e}, g in {0, e}, labelled or not.
+    """
+    low = 0.0
+    for pred, qv in q_by_prediction.items():
+        e = float(pred != cls) - theta
+        for f in (0.0, cap * e):
+            low = min(low, f)
+            for g in (0.0, e):
+                low = min(low, f * (1 - 1 / qv) + g / qv)
+    if low >= 0:
+        raise ValueError("degenerate bound")
+    return low
+
+
 def window_log_wealth(values: np.ndarray, window_of: np.ndarray, n_windows: int,
                       lambdas: np.ndarray = LAMBDAS) -> np.ndarray:
     """Sum of log(1 + lambda * value) per window, for each bet: shape (bets, windows)."""
@@ -97,12 +147,17 @@ def log_e_detector(log_wealth: np.ndarray, t: int, reset: int, horizon: int) -> 
 def av_alarms(y: np.ndarray, p: np.ndarray, labelled: np.ndarray, q: np.ndarray,
               q_min: float, window_size: int, thresholds: dict[str, float],
               horizon: int | None = None, delta: float = DELTA,
-              stop_when=None) -> list[int]:
-    """Alarm data windows of AV_ipw (delay 0; delay is a shift of alarm times).
+              stop_when=None, attack_chance: np.ndarray | None = None, cap: float = 0.0,
+              q_by_prediction: dict[int, float] | None = None) -> list[int]:
+    """Alarm data windows of AV_ipw, or of AV_dr with ``attack_chance`` (delay 0; delay is
+    a shift of alarm times).
 
     ``thresholds`` holds theta for "miss" and "fp" (the D28 values U_S + eps_tol).
     ``horizon`` is the number of windows H planned in advance (default: the stream).
+    AV_dr needs ``attack_chance`` (m of each record), ``cap`` and ``q_by_prediction``.
     """
+    if attack_chance is not None and q_by_prediction is None:
+        raise ValueError("AV_dr needs q_by_prediction")
     y, p = np.asarray(y), np.asarray(p)
     lab = np.asarray(labelled, dtype=bool)
     q = np.asarray(q, dtype=float)
@@ -115,8 +170,13 @@ def av_alarms(y: np.ndarray, p: np.ndarray, labelled: np.ndarray, q: np.ndarray,
     m = lab[:cut]
     wealth = []
     for name, cls in (("miss", 1), ("fp", 0)):
-        v = increments(y[:cut][m], p[:cut][m], q[:cut][m], thresholds[name], cls, q_min)
-        wealth.append(window_log_wealth(v, window[m], n_windows))
+        if attack_chance is None:
+            v = increments(y[:cut][m], p[:cut][m], q[:cut][m], thresholds[name], cls, q_min)
+            wealth.append(window_log_wealth(v, window[m], n_windows))
+        else:
+            v = dr_increments(y[:cut], p[:cut], m, q[:cut], attack_chance[:cut],
+                              thresholds[name], cls, cap, q_by_prediction)
+            wealth.append(window_log_wealth(v, window, n_windows))
     log_level = np.log(4 / delta)  # E_miss + E_fp >= 4 / delta
     alarms, reset = [], 0
     for t in range(n_windows):
