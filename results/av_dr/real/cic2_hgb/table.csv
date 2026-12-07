@@ -1,0 +1,11 @@
+condition,method,detection_rate,any_false_alarm,median_delay,mean_false_alarms,events
+d0_p100,AV_dr,0.0,0.0,,0.0,0
+d0_p50,AV_dr,0.0,0.02,,0.02,0
+d0_p20,AV_dr,0.0,0.0,,0.0,0
+d5_p100,AV_dr,0.0,0.0,,0.0,0
+d5_p50,AV_dr,0.0,0.02,,0.02,0
+d5_p20,AV_dr,0.0,0.0,,0.0,0
+d10_p100,AV_dr,0.0,0.0,,0.0,0
+d10_p50,AV_dr,0.0,0.02,,0.02,0
+d10_p20,AV_dr,0.0,0.0,,0.0,0
+d5_alert_first,AV_dr,0.0,0.0,,0.0,0
