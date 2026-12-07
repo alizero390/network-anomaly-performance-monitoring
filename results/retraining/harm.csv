@@ -1,0 +1,7 @@
+condition,rule,harmful_share
+d0_p20,none,0.5166666666666667
+d0_p20,unweighted,0.30833333333333335
+d0_p20,weighted,0.315
+d5_alert_first,none,0.5166666666666667
+d5_alert_first,unweighted,0.5033333333333333
+d5_alert_first,weighted,0.49666666666666665
