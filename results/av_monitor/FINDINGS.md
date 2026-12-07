@@ -29,7 +29,7 @@ on 93.5-100%.
 Delays at delay 5 and 10 are the delay-0 values plus the delay. With alert-first labels,
 AV_ipw is faster than B_ipw_ess on every non-rare change (X1 7 vs 8 windows, X2 5 vs 8)
 but detects the rare hard-attack change in only 42% of streams (Wilson 35-49%) against
-99%: when attacks are 5% of traffic and only 10% of predicted-normal records are labelled,
+99%: when attacks fall to 2% of traffic and only 10% of predicted-normal records are labelled,
 few missed attacks are seen, and each carries weight 10, so the bettor's wealth grows slowly.
 
 ## Real traffic (`natural.csv`, `cic2_*`, `luflow_*`; 50 label draws per condition)
