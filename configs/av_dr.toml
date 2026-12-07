@@ -1,0 +1,4 @@
+# D32: cap of the doubly robust monitor, chosen on the February validation grid
+# by scripts/run_av_dr.py calibrate (highest alert-first detection, no stable or
+# harmless alarm, ties to the smaller cap). Commit before any test run.
+cap = 0.05
