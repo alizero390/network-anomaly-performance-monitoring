@@ -38,24 +38,17 @@ Three strategies already exist (see `STRATEGY_DESIGN_SPEC.md`, `src/nadmon/`, `s
 
 Controlled scenarios: 40-window streams of 5,000 records resampled from strata, change at window 21: S0, H1-H3 (harmless), X1, X2 (harmful), with rare and gradual variants; 200 streams per scenario and label condition; nine random-label conditions (delay 0/5/10 x labels 100/50/20%) plus alert-first conditions.
 
-Key documents: `RESEARCH_DECISIONS.md` (decision log D1-D23), `STRATEGY_DESIGN_SPEC.md`, `TODO.md`, `results/*/FINDINGS.md`.
+Key documents: `RESEARCH_DECISIONS.md` (decision log D1-D34), `STRATEGY_DESIGN_SPEC.md`, `TODO.md`, `results/*/FINDINGS.md`.
 
-## Current status (5 December 2026)
+## Current status (7 December 2026)
 
 - Thesis: full draft v1 complete (in Google Docs).
 - Paper 1 was desk-rejected three times (Computers & Security, Computer Networks, JISA JISAS-D-26-09755), always for **novelty and missing comparison with published methods**.
-- Ali chose **Option A**: one stronger paper that merges Paper 1 with the biased-label study and adds published baselines. Step 1 (novelty position) is done; the document is in his Drive ("Paper 1 rebuild - novelty position and claim").
+- The rebuilt paper (D24-D34: ten published baselines, AV_ipw with a proved false-alarm bound, D32 doubly robust variant, realistic triage, ablation/significance/window size/MLP, Kyoto 2006+, retraining) was **submitted to the Journal of Network and Systems Management (Springer) on 7 December 2026** (single-blind, no fees on the subscription route). Manuscript number: to be added when Ali receives it.
+- The repo is public; release `v1.0-jnsm` (commit b14a71b on `service-dev`) is the version the paper cites. Do not move or delete that tag.
+- Manuscript sources: `/home/claude/outputs/paper_v5/` (markdown) and `/home/claude/outputs/jnsm/` (Springer LaTeX); all files are also in Ali's Drive folder "01 Paper 1".
 
-**New claim:** monitoring an intrusion detector with the labels a security team actually produces (late, few, chosen from alerts): standard drift detectors and label-free estimators fail; the evidence-aware monitor with the alert-first correction raises no false alarms, states its delay in advance, and reports when labels cannot support a verdict.
+## Next steps
 
-## Next task: step 2, add the baselines
-
-Start by explaining this plan to Ali and agreeing on it, then write decision **D24** in `RESEARCH_DECISIONS.md` before running anything.
-
-1. **Label-based baselines** on the stream of errors, fed exactly the same delayed, partial and alert-first labels as Strategy B (same label draws, released at the same time): DDM, EDDM, ADWIN, HDDM_A / HDDM_W and Page-Hinkley, from the `river` library (ask before installing; pin the version). A detection of drift counts as an alarm. Calibrate their parameters on validation streams (target: at most 5% of stable validation streams with an alarm, as for Strategy A), freeze, then run test once.
-2. **Label-free baselines** using the saved attack probabilities (`AttackProbability` column of the prediction files): CBPE (estimated F1; implement it directly from its definition, or via `nannyml` if Ali agrees to install it), ATC (Garg et al. 2022), and output-distribution drift (KS test on attack probabilities, Rabanser et al. 2019). Same calibration rule.
-3. Run all methods on: the controlled scenarios (random-label grid and alert-first grid), the real UNSW-NB15 test windows (degradation in windows 43-57) and CIC-IDS-2017 Friday.
-4. Measures as before: detection rate, false-alarm rate, median delay, with 95% Wilson intervals; paired comparison on the same streams.
-5. Write `results/baselines/FINDINGS.md` with the numbers, and tell Ali the result is ready.
-
-Reuse the existing stream and label-release code; do not duplicate it. Add tests for any new module (the repo uses `pytest`; run the full test suite before saying a step is done).
+- Wait for the JNSM decision (median about one month to first decision). Answer reviewer comments with new decisions (next number D35) recorded before any new run.
+- Reserved for a revision: MAWILab 2021-2025 (needs Ali's computer linked), the GUIDE dataset, real SOC labels (data request through his supervisor).
