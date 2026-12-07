@@ -12,3 +12,5 @@ cicids2017_dir = "E:/CICIDS2017_improved original"
 # LUFlow (Lancaster University; github.com/ruzzzzz/LUFlow, commit db78471): the cloned
 # repository folder holding 2020/06/2020.06.19.zip ... Overridden by NADMON_LUFLOW_DIR.
 luflow_dir = "E:/LUFlow"
+# Kyoto 2006+ AnoShift subset files ({year}_subset.parquet), D33
+kyoto_dir = "E:/Kyoto-2016_AnoShift/subset"

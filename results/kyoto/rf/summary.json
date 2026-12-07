@@ -1,0 +1,66 @@
+{
+    "run": "kyoto_rf",
+    "dataset": "Kyoto 2006+, AnoShift subset files (Dragoi et al., NeurIPS 2022)",
+    "split": "train 2006-2009 | reference 2010 | test 2011-2015",
+    "training_records": 999999,
+    "training_pool_records": 1666360,
+    "training_attack_share": 0.4298954298954299,
+    "features": {
+        "categorical": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "13",
+            "19"
+        ],
+        "numeric": [
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12"
+        ],
+        "excluded": [
+            "14",
+            "15",
+            "16",
+            "17"
+        ]
+    },
+    "validation": {
+        "accuracy": 0.9662666666666667,
+        "precision": 0.9521672137736986,
+        "recall": 0.9794638550065468,
+        "f1": 0.9656226645831918,
+        "false_positive_rate": 0.046097230292465624,
+        "tn": 29550,
+        "fp": 1428,
+        "fn": 596,
+        "tp": 28426,
+        "records": 60000,
+        "attack_share": 0.4837
+    },
+    "random_state": 42,
+    "threshold": 0.5,
+    "classifier": "RandomForestClassifier(class_weight='balanced', n_estimators=200, n_jobs=-1,\n                       random_state=42)",
+    "training_seconds": 1138.1242280006409,
+    "provenance": {
+        "created_utc": "2026-12-07T12:24:56+00:00",
+        "git_commit": "0f005b2c7f8d2da3cdc7b7c07ffeecb99fb00dc4",
+        "git_uncommitted_changes": true,
+        "python": "3.13.18",
+        "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39",
+        "packages": {
+            "numpy": "2.4.6",
+            "pandas": "3.0.6",
+            "scipy": "1.17.1",
+            "scikit-learn": "1.8.0",
+            "joblib": "1.5.3"
+        }
+    }
+}

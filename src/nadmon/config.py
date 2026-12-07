@@ -115,3 +115,22 @@ def load_luflow_dir(config_file: Path = LOCAL_PATHS_FILE) -> Path:
         "No LUFlow folder configured. Add luflow_dir under [paths] in "
         "configs/paths.toml, or set NADMON_LUFLOW_DIR."
     )
+
+
+def load_kyoto_dir(config_file: Path = LOCAL_PATHS_FILE) -> Path:
+    """Folder of the Kyoto 2006+ AnoShift subset files ({year}_subset.parquet, D33).
+
+    Read from NADMON_KYOTO_DIR, else ``[paths] kyoto_dir`` in paths.toml.
+    """
+    env_value = os.environ.get("NADMON_KYOTO_DIR")
+    if env_value:
+        return Path(env_value)
+    if config_file.is_file():
+        with open(config_file, "rb") as handle:
+            value = tomllib.load(handle).get("paths", {}).get("kyoto_dir")
+        if value:
+            return Path(value)
+    raise ConfigError(
+        "No Kyoto folder configured. Add kyoto_dir under [paths] in "
+        "configs/paths.toml, or set NADMON_KYOTO_DIR."
+    )
