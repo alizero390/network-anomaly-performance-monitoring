@@ -12,6 +12,12 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (strengthening layers, D29-D31; 2026-12-07)
+- D29 `nadmon.anytime_valid` and `scripts/run_av_monitor.py`: weighted anytime-valid monitor AV_ipw (inverse-probability-weighted betting e-detector on miss and false-positive rates; false-alarm bound by Ville's inequality). `scripts/run_pr_baseline.py` now accepts another monitor function (D28 outputs unchanged).
+- D30 `nadmon.triage` and `scripts/run_triage.py`: capacity-limited top-K triage with a random audit; `labels.pool_cohorts` accepts per-record weight sums (Kish ESS).
+- D31 `scripts/run_d31.py` (ablation, window size 2,500 / 10,000, MLP), `nadmon.significance` and `scripts/run_significance.py` (exact McNemar, Holm); `nadmon.models.mlp` (scikit-learn MLPClassifier, no new package).
+- Reproducibility: `REPRODUCE.md`, `scripts/reproduce_all.sh` (one-command re-run in a fresh clone), `Dockerfile` and `.dockerignore` (same pins; not build-tested in the cloud workspace, which has no Docker daemon), `.zenodo.json` (metadata for a Zenodo DOI of a GitHub release).
+
 ### Added (baselines, D24)
 - `river==0.27.0` pinned in `requirements.txt` for the published drift detectors (DDM, EDDM, ADWIN, HDDM_A, HDDM_W, Page-Hinkley) used as baselines (D24).
 - `RESEARCH_DECISIONS.md`: D24, comparison with published baselines, approved 2026-12-05 before any baseline run.

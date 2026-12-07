@@ -1,0 +1,10 @@
+{
+  "title": "network-anomaly-performance-monitoring: code and results for monitoring network intrusion detectors under delayed, partial and alert-first labels",
+  "upload_type": "software",
+  "description": "Code, frozen configurations and complete results of the experiments of the paper and master's thesis by Ali Raza (HSE University, MIEM) on monitoring machine-learning network intrusion detectors when labels are delayed, partial and chosen from alerts. Every design was recorded in RESEARCH_DECISIONS.md before it ran; REPRODUCE.md gives the one-command re-run. Raw datasets (UNSW-NB15, CIC-IDS-2017 corrected, LUFlow) are not included and must be obtained from their sources.",
+  "creators": [
+    {"name": "Raza, Ali", "affiliation": "HSE University", "orcid": "0009-0006-3655-5202"}
+  ],
+  "license": "MIT",
+  "keywords": ["intrusion detection", "performance monitoring", "concept drift", "delayed labels", "alert-first labelling", "inverse-probability weighting", "anytime-valid inference"]
+}
