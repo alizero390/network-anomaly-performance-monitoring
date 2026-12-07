@@ -12,6 +12,10 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (Kyoto 2006+, D33; 2026-12-07)
+- `pyarrow==26.0.1` pinned in `requirements.txt` (approved by Ali Raza) to read the Kyoto 2006+ AnoShift parquet files.
+- `RESEARCH_DECISIONS.md`: D32 (doubly robust anytime-valid monitor) and D33 (Kyoto 2006+), recorded before any code or run.
+
 ### Added (strengthening layers, D29-D31; 2026-12-07)
 - D29 `nadmon.anytime_valid` and `scripts/run_av_monitor.py`: weighted anytime-valid monitor AV_ipw (inverse-probability-weighted betting e-detector on miss and false-positive rates; false-alarm bound by Ville's inequality). `scripts/run_pr_baseline.py` now accepts another monitor function (D28 outputs unchanged).
 - D30 `nadmon.triage` and `scripts/run_triage.py`: capacity-limited top-K triage with a random audit; `labels.pool_cohorts` accepts per-record weight sums (Kish ESS).
