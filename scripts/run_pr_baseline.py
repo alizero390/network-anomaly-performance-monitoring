@@ -133,8 +133,8 @@ def _stream(job: tuple[int, int]) -> list[dict]:
     y, p = pool.y[idx], pool.p[idx]
     masks = {pol: rb.policy_mask(idx, p, c, seed + 1000 * (c + 1))
              for pol, c in rb.policies(G["conditions"]).items()}
-    runs = pr_runs(y, p, masks, len(masks), G["thr"], s.window_size,
-                   bl.decided(s.onset, harmful))
+    runs = G.get("runs_fn", pr_runs)(y, p, masks, len(masks), G["thr"], s.window_size,
+                                      bl.decided(s.onset, harmful))
     rows = []
     for cond in G["conditions"]:
         for method, data in runs[rb.policy_of(cond)].items():
@@ -145,19 +145,21 @@ def _stream(job: tuple[int, int]) -> list[dict]:
     return rows
 
 
-def run_grid(args) -> None:
+def run_grid(args, runs_fn=pr_runs, out_root=OUT, design="D28") -> None:
+    """Controlled grid for the monitor(s) computed by ``runs_fn`` (D28; reused by D29)."""
     test = args.partition == "test"
     cfg_thr = read_thresholds(args.confirm_committed, test)
-    out = OUT / (args.partition + ("_quick" if args.quick else ""))
+    out = out_root / (args.partition + ("_quick" if args.quick else ""))
     if test and (out / "run.json").is_file():
-        raise SystemExit("A D28 grid test run already exists: the test partition is used once.")
+        raise SystemExit(f"A {design} grid test run already exists: test is used once.")
     start = time.time()
     scfg = frozen.read_config(rb.STRATEGIES)
     cal = frozen.calibration_from_config(scfg)
     s = frozen.settings_from_config(scfg)
     if args.quick:
         s = replace(s, n_streams=20)
-    G.update(settings=s, cal=cal, conditions=ex.label_conditions(s), thr=cfg_thr["unsw"])
+    G.update(settings=s, cal=cal, conditions=ex.label_conditions(s), thr=cfg_thr["unsw"],
+             runs_fn=runs_fn)
     print(f"1. Loading the {args.partition} partition ...", flush=True)
     part, _ = rb.load(args.partition)
     if args.partition == "validation":
@@ -199,7 +201,7 @@ def run_grid(args) -> None:
 # ----------------------------------------------------------------------------
 
 
-def natural_unsw(thr: dict, s, conditions) -> pd.DataFrame:
+def natural_unsw(thr: dict, s, conditions, runs_fn=pr_runs) -> pd.DataFrame:
     """UNSW-NB15 test windows in time order, label seeds as in run_baselines.run_natural."""
     part, _ = rb.load("test")
     W = s.window_size
@@ -209,7 +211,7 @@ def natural_unsw(thr: dict, s, conditions) -> pd.DataFrame:
     idx = np.arange(n * W)
     masks = {pol: rb.policy_mask(idx, p, c, s.seed + 1000 * (c + 1))
              for pol, c in rb.policies(conditions).items()}
-    runs = pr_runs(y, p, masks, len(masks), thr, W, None)
+    runs = runs_fn(y, p, masks, len(masks), thr, W, None)
     rows = []
     for cond in conditions:
         for method, data in runs[rb.policy_of(cond)].items():
@@ -220,7 +222,7 @@ def natural_unsw(thr: dict, s, conditions) -> pd.DataFrame:
 
 
 def stream_draws(val: pd.DataFrame, mon: pd.DataFrame, thr: dict, s, cfg, draws: int,
-                 conditions) -> tuple[pd.DataFrame, pd.DataFrame]:
+                 conditions, runs_fn=pr_runs) -> tuple[pd.DataFrame, pd.DataFrame]:
     """One monitored stream (CIC Friday or LUFlow test), draws as run_baselines_cic.monitor;
     returns the per-draw rows and the table in the format of run_baselines_cic."""
     yv = val["TrueLabel"].to_numpy(dtype=int)
@@ -246,7 +248,7 @@ def stream_draws(val: pd.DataFrame, mon: pd.DataFrame, thr: dict, s, cfg, draws:
                                        seed=s.seed + 1000 * (c + 1) + d, mode=cond.mode,
                                        y_pred=p, p_alert=cond.p_alert,
                                        p_normal=cond.p_normal)
-        runs = pr_runs(y, p, masks, len(masks), thr, W, None)
+        runs = runs_fn(y, p, masks, len(masks), thr, W, None)
         for cond in conditions:
             for method, windows in runs[rb.policy_of(cond)].items():
                 alarms = rbc.one_window_alarms(windows, cond.delay)
@@ -272,37 +274,38 @@ def stream_draws(val: pd.DataFrame, mon: pd.DataFrame, thr: dict, s, cfg, draws:
     return draws_table, table
 
 
-def save(name: str, draws_table: pd.DataFrame, table: pd.DataFrame) -> None:
-    (OUT / name).mkdir(exist_ok=True)
-    draws_table.to_csv(OUT / name / "draws.csv.gz", index=False, lineterminator="\n")
-    table.to_csv(OUT / name / "table.csv", index=False, lineterminator="\n")
+def save(name: str, draws_table: pd.DataFrame, table: pd.DataFrame, out_root=OUT) -> None:
+    (out_root / name).mkdir(parents=True, exist_ok=True)
+    draws_table.to_csv(out_root / name / "draws.csv.gz", index=False, lineterminator="\n")
+    table.to_csv(out_root / name / "table.csv", index=False, lineterminator="\n")
 
 
-def run_real(args) -> None:
+def run_real(args, runs_fn=pr_runs, out_root=OUT, design="D28") -> None:
+    """Real traffic for the monitor(s) computed by ``runs_fn`` (D28; reused by D29)."""
     cfg_thr = read_thresholds(args.confirm_committed, test=True)
-    if (OUT / "real.json").is_file():
-        raise SystemExit("A D28 real-traffic run already exists: it is run once.")
+    if (out_root / "real.json").is_file():
+        raise SystemExit(f"A {design} real-traffic run already exists: it is run once.")
     start = time.time()
     scfg = frozen.read_config(rb.STRATEGIES)
     s = frozen.settings_from_config(scfg)
     conditions = ex.label_conditions(s)
-    OUT.mkdir(parents=True, exist_ok=True)
+    out_root.mkdir(parents=True, exist_ok=True)
     print("1. UNSW-NB15 test windows ...", flush=True)
-    natural_unsw(cfg_thr["unsw"], s, conditions).to_csv(OUT / "natural.csv", index=False,
-                                                        lineterminator="\n")
+    natural_unsw(cfg_thr["unsw"], s, conditions, runs_fn).to_csv(
+        out_root / "natural.csv", index=False, lineterminator="\n")
     for model in ("rf", "hgb"):
         print(f"2. CIC-IDS-2017 Friday, cic2_{model} ...", flush=True)
         run_dir = rbc.RESULTS / "runs" / f"cic2_{model}"
         save(f"cic2_{model}", *stream_draws(
             rbc.load(run_dir, "validation"), rbc.load(run_dir, "monitor"),
-            cfg_thr[f"cic2_{model}"], s, scfg, args.draws, conditions))
+            cfg_thr[f"cic2_{model}"], s, scfg, args.draws, conditions, runs_fn), out_root)
         print(f"3. LUFlow test period, luflow_{model} ...", flush=True)
         save(f"luflow_{model}", *stream_draws(
             rl.validation(model)[rbc.COLUMNS], rl.test_windows(model),
-            cfg_thr[f"luflow_{model}"], s, scfg, args.draws, conditions))
+            cfg_thr[f"luflow_{model}"], s, scfg, args.draws, conditions, runs_fn), out_root)
     info = {"draws": args.draws, "config_sha256": frozen.config_hash(CONFIG),
             "minutes": round((time.time() - start) / 60, 1), **run_metadata()}
-    (OUT / "real.json").write_text(json.dumps(info, indent=2, default=str) + "\n",
+    (out_root / "real.json").write_text(json.dumps(info, indent=2, default=str) + "\n",
                                    encoding="utf-8")
     print(f"Done in {info['minutes']} minutes.")
 
