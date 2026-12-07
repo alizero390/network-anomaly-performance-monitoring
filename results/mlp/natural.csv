@@ -1,0 +1,41 @@
+method,condition,windows,alarms,alarm_windows
+B,d0_p100,87,2,45 54
+B_ipw_ess,d0_p100,87,2,45 54
+PR_per_class,d0_p100,87,2,48 50
+AV_ipw,d0_p100,87,2,48 50
+B,d0_p50,87,3,45 54 83
+B_ipw_ess,d0_p50,87,3,45 54 83
+PR_per_class,d0_p50,87,2,48 50
+AV_ipw,d0_p50,87,2,48 50
+B,d0_p20,87,1,47
+B_ipw_ess,d0_p20,87,1,47
+PR_per_class,d0_p20,87,1,50
+AV_ipw,d0_p20,87,0,
+B,d5_p100,87,2,45 54
+B_ipw_ess,d5_p100,87,2,45 54
+PR_per_class,d5_p100,87,2,48 50
+AV_ipw,d5_p100,87,2,48 50
+B,d5_p50,87,2,45 54
+B_ipw_ess,d5_p50,87,2,45 54
+PR_per_class,d5_p50,87,2,48 50
+AV_ipw,d5_p50,87,2,48 50
+B,d5_p20,87,2,47 83
+B_ipw_ess,d5_p20,87,2,47 83
+PR_per_class,d5_p20,87,1,50
+AV_ipw,d5_p20,87,0,
+B,d10_p100,87,2,45 54
+B_ipw_ess,d10_p100,87,2,45 54
+PR_per_class,d10_p100,87,2,48 50
+AV_ipw,d10_p100,87,2,48 50
+B,d10_p50,87,3,3 45 54
+B_ipw_ess,d10_p50,87,3,3 45 54
+PR_per_class,d10_p50,87,2,48 50
+AV_ipw,d10_p50,87,2,48 50
+B,d10_p20,87,1,47
+B_ipw_ess,d10_p20,87,1,47
+PR_per_class,d10_p20,87,1,50
+AV_ipw,d10_p20,87,0,
+B,d5_alert_first,87,5,6 31 45 59 81
+B_ipw_ess,d5_alert_first,87,1,48
+PR_per_class,d5_alert_first,87,30,5 9 10 12 14 15 17 18 29 30 31 32 33 34 44 45 46 47 48 49 50 56 60 66 69 80 81 82 83 84
+AV_ipw,d5_alert_first,87,1,50
