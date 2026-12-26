@@ -13,6 +13,8 @@ The format follows these categories:
 ## [Unreleased]
 
 ### Added (Stage 0, strengthening the base; 2026-12-26)
+- `nadmon.checksums` and `scripts/data_checksums.py` (`write` / `verify`): SHA-256, size and relative path of every raw data file the studies read (UNSW-NB15, CIC-IDS-2017, LUFlow 2020-06-19 to 2021-02-28, Kyoto 2006+ 2006-2015), recorded in `docs/data_checksums.csv` once written on the machine that holds the data; tests in `tests/test_checksums.py`.
+- `docs/PAPER1_CLAIMS.md`: the claims of the JNSM submission with their numbers, sections and result folders, and what Paper 1 does not claim, so that later papers do not overlap.
 - `scripts/reproduce_all.sh` now also re-runs AV_dr (D32), Kyoto 2006+ (D33) and the self-updating detector (D34), keeps the hand-written `FINDINGS.md` files, and reports differences in `configs/` as well as `results/`.
 - `.github/workflows/tests.yml`: the full test suite runs on GitHub on a clean installation at every push and pull request. No new package; it installs the pinned `requirements-dev.txt` and `requirements-service.txt`.
 - `REPRODUCE.md`: Kyoto 2006+ data source and setting, service requirements and editable install in the environment step, D32-D34 in the results table.
