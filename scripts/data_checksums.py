@@ -7,8 +7,10 @@ NADMON_KYOTO_DIR):
     python scripts/data_checksums.py write     # computes and writes docs/data_checksums.csv
     python scripts/data_checksums.py verify    # recomputes and compares with that file
 
-A dataset whose folder is not configured is skipped with a note. Hashing reads every
-file once (several GB in all), so it can take a few minutes.
+A dataset whose folder is not configured is skipped with a note. `write` replaces the rows
+of the datasets it computed and keeps the recorded rows of skipped ones, so the table can
+be filled one dataset at a time (for example on two machines). Hashing reads every file
+once (several GB in all), so it can take a few minutes.
 """
 
 from __future__ import annotations
@@ -50,12 +52,17 @@ def main() -> int:
     args = parser.parse_args()
     entries, skipped = compute()
     if args.step == "write":
-        if skipped:
-            print(f"Not written: configure every dataset first ({', '.join(skipped)}).")
-            return 1
-        ck.write_table(entries, TABLE)
-        print(f"Wrote {len(entries)} files to {TABLE.relative_to(PROJECT_DIR)}")
+        kept = [e for e in ck.read_table(TABLE) if e.dataset in skipped] if TABLE.is_file() else []
+        ck.write_table(sorted(kept + entries, key=lambda e: list(FOLDERS).index(e.dataset)), TABLE)
+        print(f"Wrote {len(entries)} files to {TABLE.relative_to(PROJECT_DIR)}"
+              + (f"; kept {len(kept)} recorded files of skipped datasets" if kept else ""))
+        missing = sorted(set(skipped) - {e.dataset for e in kept}, key=list(FOLDERS).index)
+        if missing:
+            print(f"Not yet recorded: {', '.join(missing)}")
         return 0
+    if not TABLE.is_file():
+        print(f"{TABLE.relative_to(PROJECT_DIR)} does not exist yet: run the write step first.")
+        return 1
     recorded = [e for e in ck.read_table(TABLE) if e.dataset not in skipped]
     problems = ck.compare(recorded, entries)
     for line in problems:

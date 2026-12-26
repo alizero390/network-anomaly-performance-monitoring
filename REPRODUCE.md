@@ -27,7 +27,7 @@ or the Docker image (same pins): `docker build -t nadmon .` then `docker run --r
 | UNSW-NB15 (four CSV files) | UNSW Canberra Cyber, official site | `NADMON_DATA_DIR` or `configs/paths.toml` |
 | CIC-IDS-2017, corrected version | Engelen et al. (2021), "Troubleshooting an intrusion detection dataset" | `NADMON_CICIDS2017_DIR` |
 | LUFlow | github.com/ruzzzzz/LUFlow, commit db7847140f3ca4d6468ce3045b5b62abc92df980 | `NADMON_LUFLOW_DIR` |
-| Kyoto 2006+, AnoShift subset (yearly parquet files) | Dragoi et al. (2022), AnoShift benchmark | `NADMON_KYOTO_DIR` |
+| Kyoto 2006+, AnoShift subset (`2006_subset.parquet` ... `2015_subset.parquet`) | Dragoi et al. (2022), AnoShift benchmark; files at storage.googleapis.com/bitdefender_ml_artifacts/anoshift | `NADMON_KYOTO_DIR` |
 
 To confirm you hold exactly the same files, run `python scripts/data_checksums.py verify`:
 it compares the SHA-256 of every raw file the studies read with `docs/data_checksums.csv`.
