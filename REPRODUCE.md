@@ -11,8 +11,12 @@ Python 3.13, packages pinned in `requirements.txt` (research) and `requirements-
 (adds pytest and ruff). Either
 
     python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
-    pip install -r requirements-dev.txt
+    pip install -r requirements-dev.txt -r requirements-service.txt
+    pip install -e .
     pytest -q                                          # all tests must pass
+
+The same tests run automatically on GitHub at every push (`.github/workflows/tests.yml`),
+on a clean installation; tests that need raw data or generated predictions skip there.
 
 or the Docker image (same pins): `docker build -t nadmon .` then `docker run --rm nadmon`.
 
@@ -23,6 +27,7 @@ or the Docker image (same pins): `docker build -t nadmon .` then `docker run --r
 | UNSW-NB15 (four CSV files) | UNSW Canberra Cyber, official site | `NADMON_DATA_DIR` or `configs/paths.toml` |
 | CIC-IDS-2017, corrected version | Engelen et al. (2021), "Troubleshooting an intrusion detection dataset" | `NADMON_CICIDS2017_DIR` |
 | LUFlow | github.com/ruzzzzz/LUFlow, commit db7847140f3ca4d6468ce3045b5b62abc92df980 | `NADMON_LUFLOW_DIR` |
+| Kyoto 2006+, AnoShift subset (yearly parquet files) | Dragoi et al. (2022), AnoShift benchmark | `NADMON_KYOTO_DIR` |
 
 ## 3. Re-run everything (one command)
 
@@ -31,7 +36,7 @@ studies it re-runs):
 
     bash scripts/reproduce_all.sh --fresh
 
-It trains the detectors with fixed seeds, re-runs every study of the paper (D24-D31) with
+It trains the detectors with fixed seeds, re-runs every study of the paper (D24-D34) with
 the committed configurations, and lists every result file that differs from the
 committed one. `run.json` files always differ (they record time, machine and package
 versions). Expect many hours on a two-core machine; each step can also be run alone (the
@@ -49,5 +54,8 @@ commands are in the script, one per line).
 | Weighted anytime-valid monitor AV_ipw | D29 | `results/av_monitor/` |
 | Capacity-limited triage | D30 | `results/triage/` |
 | Ablation, window size, MLP, paired significance | D31 | `results/ablation/`, `results/window_size/`, `results/mlp/`, `results/significance/` |
+| Doubly robust anytime-valid monitor AV_dr | D32 | `results/av_dr/` |
+| Kyoto 2006+ (real traffic, five years) | D33 | `results/kyoto/` |
+| Self-updating detector on Kyoto 2006+ | D34 | `results/retraining/` |
 
 Each folder has a `FINDINGS.md` with the numbers and what they mean.
