@@ -8,11 +8,14 @@
 #   git clone <repository> repro && cd repro
 #   python -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
 #   export NADMON_DATA_DIR=... NADMON_CICIDS2017_DIR=... NADMON_LUFLOW_DIR=...
+#   export NADMON_KYOTO_DIR=...
 #   bash scripts/reproduce_all.sh --fresh          # many hours on 2 cores
 #
 # The steps are the paper's studies in the order they were run (RESEARCH_DECISIONS.md
-# D24-D31). Configs in configs/ are the committed, frozen ones: nothing is re-calibrated
-# (validation runs use --use-frozen where the script offers it).
+# D24-D34). Configs in configs/ are the committed, frozen ones: nothing is re-calibrated
+# (validation runs use --use-frozen where the script offers it). Two steps re-derive a
+# config from validation data (AV_dr calibrate -> configs/av_dr.toml, Kyoto validation ->
+# configs/kyoto.toml); the final check reports any difference from the committed file.
 set -euo pipefail
 
 if [[ "${1:-}" != "--fresh" ]]; then
@@ -27,8 +30,10 @@ export PYTHONPATH=src
 run() { echo; echo "=== $*"; python "$@"; }
 
 STUDIES=(baselines baselines_per_class label_stress luflow pr_baseline av_monitor triage
-         ablation window_size mlp significance)
+         ablation window_size mlp significance av_dr kyoto retraining)
 for d in "${STUDIES[@]}"; do rm -rf "results/$d"; done
+# keep the hand-written findings, so that only computed outputs are compared
+for d in "${STUDIES[@]}"; do git checkout -- "results/$d/FINDINGS.md" 2>/dev/null || true; done
 git checkout -- results/luflow/cleaning.csv results/luflow/days.csv 2>/dev/null || true
 
 # 1. Detectors (deterministic seeds; models/ is not committed)
@@ -70,7 +75,22 @@ done
 run scripts/run_d31.py mlp-natural --confirm-committed
 run scripts/run_significance.py
 
+# 6. Doubly robust AV_dr (D32): calibrate on validation, then February test and real data
+run scripts/run_av_dr.py calibrate
+run scripts/run_av_dr.py grid --confirm-committed
+run scripts/run_av_dr.py real --confirm-committed
+
+# 7. Kyoto 2006+ (D33): needs NADMON_KYOTO_DIR; the test also runs AV_dr with its cap
+run scripts/run_kyoto.py prepare
+run scripts/run_kyoto.py train --model rf
+run scripts/run_kyoto.py train --model hgb
+run scripts/run_kyoto.py validation
+run scripts/run_kyoto.py test --confirm-committed
+
+# 8. Self-updating detector on Kyoto 2006+ (D34)
+run scripts/run_retraining.py --confirm-committed
+
 echo
-echo "=== Outputs that differ from the committed results (run.json files differ by design:"
-echo "    they record the time, machine and package versions):"
-git status --short results/ | grep -v 'run.json\|real.json' || echo "none"
+echo "=== Outputs that differ from the committed results and configs (run.json files differ"
+echo "    by design: they record the time, machine and package versions):"
+git status --short results/ configs/ | grep -v 'run.json\|real.json' || echo "none"

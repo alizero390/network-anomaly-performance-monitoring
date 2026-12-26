@@ -12,6 +12,11 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (Stage 0, strengthening the base; 2026-12-26)
+- `scripts/reproduce_all.sh` now also re-runs AV_dr (D32), Kyoto 2006+ (D33) and the self-updating detector (D34), keeps the hand-written `FINDINGS.md` files, and reports differences in `configs/` as well as `results/`.
+- `.github/workflows/tests.yml`: the full test suite runs on GitHub on a clean installation at every push and pull request. No new package; it installs the pinned `requirements-dev.txt` and `requirements-service.txt`.
+- `REPRODUCE.md`: Kyoto 2006+ data source and setting, service requirements and editable install in the environment step, D32-D34 in the results table.
+
 ### Added (Kyoto 2006+, D33; 2026-12-07)
 - `pyarrow==26.0.1` pinned in `requirements.txt` (approved by Ali Raza) to read the Kyoto 2006+ AnoShift parquet files.
 - `RESEARCH_DECISIONS.md`: D32 (doubly robust anytime-valid monitor) and D33 (Kyoto 2006+), recorded before any code or run.
