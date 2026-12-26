@@ -29,6 +29,9 @@ or the Docker image (same pins): `docker build -t nadmon .` then `docker run --r
 | LUFlow | github.com/ruzzzzz/LUFlow, commit db7847140f3ca4d6468ce3045b5b62abc92df980 | `NADMON_LUFLOW_DIR` |
 | Kyoto 2006+, AnoShift subset (yearly parquet files) | Dragoi et al. (2022), AnoShift benchmark | `NADMON_KYOTO_DIR` |
 
+To confirm you hold exactly the same files, run `python scripts/data_checksums.py verify`:
+it compares the SHA-256 of every raw file the studies read with `docs/data_checksums.csv`.
+
 ## 3. Re-run everything (one command)
 
 In a **fresh clone** (the script deletes and recomputes the committed outputs of the
