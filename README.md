@@ -1,5 +1,9 @@
 # Network Anomaly Detection Performance Monitoring
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25654250.svg)](https://doi.org/10.5281/zenodo.25654250)
+
+Archived on Zenodo: all versions [10.5281/zenodo.25654250](https://doi.org/10.5281/zenodo.25654250); the version submitted with Paper 1 to the Journal of Network and Systems Management (commit `b14a71b`, tags `v1.0-jnsm` and `v1.0-jnsm-zenodo`) is [10.5281/zenodo.25654251](https://doi.org/10.5281/zenodo.25654251).
+
 Research project investigating the detection of genuine performance degradation in network anomaly detection systems under changing traffic conditions and delayed ground-truth feedback.
 
 ## Research Overview
