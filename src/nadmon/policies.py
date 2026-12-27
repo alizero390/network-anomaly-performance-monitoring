@@ -146,6 +146,155 @@ class TopKAuditPolicy(LabellingPolicy):
         return labelled
 
 
+# ---- Paper 2 labelling processes (L1-L5; design approved 2026-12-27) ----------------
+
+
+def _logit(p: float) -> float:
+    return float(np.log(p / (1 - p)))
+
+
+@dataclass(frozen=True)
+class ScorePolicy(LabellingPolicy):
+    """L1: the chance of a label rises smoothly with the attack score, from ``low`` at
+    score 0 to ``high`` at score 1 (linear on the logit scale)."""
+
+    low: float = 0.02
+    high: float = 0.95
+
+    def __post_init__(self) -> None:
+        if not 0 < self.low < self.high < 1:
+            raise ValueError("need 0 < low < high < 1")
+
+    @property
+    def name(self) -> str:
+        return f"score_{self.low:g}_{self.high:g}"
+
+    def probabilities(self, y_pred, score=None, window_size=None) -> np.ndarray:
+        if score is None:
+            raise ValueError("the score policy needs score")
+        s = np.clip(np.asarray(score, dtype=float), 0.0, 1.0)
+        a = _logit(self.low)
+        return 1.0 / (1.0 + np.exp(-(a + (_logit(self.high) - a) * s)))
+
+    @property
+    def q_min(self) -> float:
+        return float(self.low)
+
+
+def _window_index(n: int, window_size: int) -> np.ndarray:
+    if window_size is None or window_size <= 0:
+        raise ValueError("this policy needs window_size")
+    return np.arange(n) // window_size
+
+
+@dataclass(frozen=True)
+class WorkloadAlertFirstPolicy(LabellingPolicy):
+    """L2: alerts are labelled with ``p_alert``; other records with ``p_normal``, scaled
+    down by capacity / alerts when a window holds more alerts than the team's
+    ``capacity``. ``window_size`` fixes the smallest possible chance."""
+
+    p_alert: float = P_ALERT
+    p_normal: float = P_NORMAL
+    capacity: int = 1000
+    window_size: int = 5000
+
+    def __post_init__(self) -> None:
+        _check_probability(self.p_alert, "p_alert")
+        _check_probability(self.p_normal, "p_normal")
+        if not 0 < self.capacity <= self.window_size:
+            raise ValueError("capacity must be between 1 and the window size")
+
+    name = "alert_first_workload"
+
+    def _check_window(self, window_size) -> int:
+        if window_size is not None and window_size != self.window_size:
+            raise ValueError("window_size differs from the policy's window size")
+        return self.window_size
+
+    def probabilities(self, y_pred, score=None, window_size=None) -> np.ndarray:
+        w_size = self._check_window(window_size)
+        y_pred = np.asarray(y_pred)
+        win = _window_index(len(y_pred), w_size)
+        alerts = np.bincount(win, weights=(y_pred == 1).astype(float))[win]
+        scale = np.minimum(1.0, self.capacity / np.maximum(alerts, 1.0))
+        return np.where(y_pred == 1, self.p_alert, self.p_normal * scale).astype(float)
+
+    @property
+    def q_min(self) -> float:
+        low_normal = self.p_normal * self.capacity / self.window_size
+        return float(min(self.p_alert, low_normal))
+
+
+@dataclass(frozen=True)
+class HabitChangePolicy(LabellingPolicy):
+    """L4: ``base`` until ``start_window`` (0-based), then the chance of labelling a
+    record predicted normal is multiplied by ``factor`` (default: halved from window 11
+    of 40, ten windows before the change at window 21)."""
+
+    base: LabellingPolicy
+    start_window: int = 10
+    factor: float = 0.5
+
+    def __post_init__(self) -> None:
+        if not 0 < self.factor <= 1:
+            raise ValueError("factor must be in (0, 1]")
+        if self.start_window < 0:
+            raise ValueError("start_window must be >= 0")
+
+    @property
+    def name(self) -> str:
+        return f"{self.base.name}_habit{self.start_window}x{self.factor:g}"
+
+    def probabilities(self, y_pred, score=None, window_size=None) -> np.ndarray:
+        if window_size is None:
+            window_size = getattr(self.base, "window_size", None)
+        q = self.base.probabilities(y_pred, score, window_size).astype(float)
+        late = _window_index(len(q), window_size) >= self.start_window
+        q[late & (np.asarray(y_pred) != 1)] *= self.factor
+        return q
+
+    @property
+    def q_min(self) -> float:
+        return float(self.base.q_min * self.factor)
+
+
+@dataclass(frozen=True)
+class HiddenFactorPolicy(LabellingPolicy):
+    """L5: ``base``, but records predicted normal that are true attacks are labelled
+    ``gamma_true`` times as often (analysts' hunches; capped at 1). The only policy that
+    reads the true labels: it breaks condition (i) of Proposition 4 on purpose, and the
+    monitor cannot see the cause."""
+
+    base: LabellingPolicy
+    gamma_true: float
+
+    def __post_init__(self) -> None:
+        if self.gamma_true < 1:
+            raise ValueError("gamma_true must be >= 1")
+
+    @property
+    def name(self) -> str:
+        return f"{self.base.name}_hidden{self.gamma_true:g}"
+
+    def probabilities(self, y_pred, score=None, window_size=None, y_true=None) -> np.ndarray:
+        if y_true is None:
+            raise ValueError("the hidden-factor policy needs y_true")
+        if window_size is None:
+            window_size = getattr(self.base, "window_size", None)
+        q = self.base.probabilities(y_pred, score, window_size).astype(float)
+        boost = (np.asarray(y_pred) != 1) & (np.asarray(y_true) == 1)
+        q[boost] = np.minimum(1.0, q[boost] * self.gamma_true)
+        return q
+
+    @property
+    def q_min(self) -> float:
+        return float(self.base.q_min)
+
+    def draw(self, y_pred, seed, score=None, window_size=None, y_true=None) -> np.ndarray:
+        q = self.probabilities(y_pred, score, window_size, y_true)
+        return np.random.default_rng(seed).random(len(q)) < q
+
+
 def from_condition(mode: str, availability: float, p_alert: float = P_ALERT,
                    p_normal: float = P_NORMAL) -> LabellingPolicy:
     """The policy of an experiment condition (``nadmon.experiment.Condition`` fields)."""

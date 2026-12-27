@@ -12,6 +12,13 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (Paper 2, step 1: code, tests and proof; design approved 2026-12-27, no data run)
+- Labelling processes L1-L5 in `nadmon.policies`: `ScorePolicy`, `WorkloadAlertFirstPolicy`, `HabitChangePolicy`, `HiddenFactorPolicy` (the only one reading true labels, on purpose).
+- `nadmon.propensity_estimation`: counted rates (M2) and logistic regression (M3) applied in time order with `rolling_probabilities` (fits use only decisions released before each window, refit every 5 windows, floor 1%); `gamma_hat` (measured estimation error) and `true_gamma`.
+- `nadmon.propensity.Unweighted` (M1).
+- AV_ipw margin: `anytime_valid.increments(..., gamma)` and `threshold_with_margin`; per-record floors `q_min`. With gamma = 1 the increment is Paper 1's exactly. Proof in `docs/PAPER2_MARGIN.md`.
+- `tests/test_paper2_step1.py`.
+
 ### Added (Stage 0, strengthening the base; 2026-12-26)
 - Swappable parts for Paper 2 (refactor, no result changes): `nadmon.policies` (the true labelling process: `RandomPolicy`, `AlertFirstPolicy`, `TopKAuditPolicy`), `nadmon.propensity` (what a weighted monitor is told: `KnownProbabilities`, `AssumedRate`; Paper 2 adds estimated sources) and `nadmon.streams.Stream` (one stream type for every dataset and detector, built from the common predictions columns). `labels.label_mask`, `anytime_valid.labelling_probabilities` and `triage.triage_mask` now delegate to `nadmon.policies`; `tests/test_policies.py` checks against verbatim copies of the v1.0-jnsm functions that masks, probabilities and AV_ipw alarms are identical. Detectors were already swappable through `nadmon.models.MODELS`.
 - Zenodo archive: release `v1.0-jnsm-zenodo` (same commit as `v1.0-jnsm`, b14a71b) archived with DOI 10.5281/zenodo.25654251 (all versions: 10.5281/zenodo.25654250); DOI badge in `README.md`, DOIs and ORCID in `CITATION.cff`.
