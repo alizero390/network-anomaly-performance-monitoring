@@ -36,6 +36,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.special import logsumexp
 
+from nadmon.policies import from_name
+
 DELTA = 0.05
 LAMBDAS = np.geomspace(0.005, 0.8, 12)
 
@@ -44,18 +46,12 @@ def labelling_probabilities(y_pred: np.ndarray, policy: str, p_alert: float = 0.
                             p_normal: float = 0.1) -> tuple[np.ndarray, float]:
     """Labelling probability of each record and its minimum, for a policy name.
 
-    ``policy`` is "alert_first" or "pNN" (random labelling with availability NN%).
+    ``policy`` is "alert_first" or "pNN" (random labelling with availability NN%). The
+    probabilities come from nadmon.policies; a monitor that is told them uses
+    nadmon.propensity.KnownProbabilities.
     """
-    y_pred = np.asarray(y_pred)
-    if policy == "alert_first":
-        q = np.where(y_pred == 1, p_alert, p_normal).astype(float)
-        return q, float(min(p_alert, p_normal))
-    if policy.startswith("p"):
-        a = int(policy[1:]) / 100
-        if not 0 < a <= 1:
-            raise ValueError("availability must be in (0, 1]")
-        return np.full(len(y_pred), a), a
-    raise ValueError(f"unknown policy {policy!r}")
+    pol = from_name(policy, p_alert, p_normal)
+    return pol.probabilities(np.asarray(y_pred)), pol.q_min
 
 
 def increments(y: np.ndarray, p: np.ndarray, q: np.ndarray, theta: float, cls: int,

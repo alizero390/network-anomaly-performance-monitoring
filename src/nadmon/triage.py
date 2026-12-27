@@ -11,29 +11,21 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from nadmon.policies import TopKAuditPolicy
+
 CAPACITY = 1000
 EPSILONS = (0.0, 0.01, 0.025, 0.05)
 
 
 def triage_mask(score: np.ndarray, window_size: int, capacity: int, epsilon: float,
                 seed: int) -> tuple[np.ndarray, np.ndarray]:
-    """(labelled, q): top-``capacity`` scores of each window plus a random audit."""
-    if not 0 <= epsilon <= 1:
-        raise ValueError("epsilon must be in [0, 1]")
+    """(labelled, q): top-``capacity`` scores of each window plus a random audit.
+
+    The policy lives in nadmon.policies.TopKAuditPolicy (same draw as before)."""
+    policy = TopKAuditPolicy(capacity, epsilon)
     score = np.asarray(score, dtype=float)
-    n = len(score) // window_size
-    if not 0 <= capacity <= window_size:
-        raise ValueError("capacity must be between 0 and the window size")
-    top = np.zeros(len(score), dtype=bool)
-    for w in range(n):
-        s = score[w * window_size:(w + 1) * window_size]
-        order = np.argsort(-s, kind="stable")[:capacity]
-        top[w * window_size + order] = True
-    q = np.where(top, 1.0, epsilon)
-    u = np.random.default_rng(seed).random(len(score))
-    labelled = top | (u < epsilon)
-    labelled[n * window_size:] = False
-    return labelled, q
+    q = policy.probabilities(None, score, window_size)
+    return policy.draw(None, seed, score, window_size), q
 
 
 def weighted_window_counts(y: np.ndarray, p: np.ndarray, labelled: np.ndarray,
