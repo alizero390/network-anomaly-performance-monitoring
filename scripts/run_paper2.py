@@ -58,6 +58,11 @@ def history(s_grid, n_windows: int, window_size: int):
     return val.y[pick], val.p[pick], np.asarray(score)[pick]
 
 
+def _init(shared: dict) -> None:
+    """Worker start: copy the shared inputs (needed on Windows, which has no fork)."""
+    G.update(shared)
+
+
 def _stream(job: tuple[int, int]) -> tuple[list[dict], list[dict]]:
     j, k = job
     s, pool, p2s = G["settings"], G["pool"], G["p2"]
@@ -124,7 +129,8 @@ def main() -> None:
     parts_dir.mkdir(parents=True, exist_ok=True)
     print(f"3. {len(scenarios)} scenarios x {s.n_streams} streams ...", flush=True)
     tables, gammas = [], []
-    with mp.get_context("fork").Pool(args.workers) as pool:
+    method = "fork" if "fork" in mp.get_all_start_methods() else "spawn"
+    with mp.get_context(method).Pool(args.workers, initializer=_init, initargs=(G,)) as pool:
         for j, scen in enumerate(scenarios):
             path = parts_dir / f"{j:02d}_{scen.name}.csv.gz"
             gpath = parts_dir / f"{j:02d}_{scen.name}_gamma.csv.gz"
