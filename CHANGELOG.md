@@ -12,6 +12,10 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (Paper 2: D35 recorded and validation runner; 2026-12-27)
+- D35 in `RESEARCH_DECISIONS.md` (approved by Ali Raza before any D35 run on data). The test run waits for Prof. Kotenko's view or Ali's decision.
+- `configs/paper2.toml` (the approved settings), `nadmon.paper2.run_stream` (every labelling process and monitor on one stream, with measured and true estimation error per refit period), `scripts/run_paper2.py` (the controlled UNSW-NB15 grid; labelling history from the reference half of validation only), `tests/test_paper2_runner.py`.
+
 ### Added (Paper 2, step 1: code, tests and proof; design approved 2026-12-27, no data run)
 - Labelling processes L1-L5 in `nadmon.policies`: `ScorePolicy`, `WorkloadAlertFirstPolicy`, `HabitChangePolicy`, `HiddenFactorPolicy` (the only one reading true labels, on purpose).
 - `nadmon.propensity_estimation`: counted rates (M2) and logistic regression (M3) applied in time order with `rolling_probabilities` (fits use only decisions released before each window, refit every 5 windows, floor 1%); `gamma_hat` (measured estimation error) and `true_gamma`.
