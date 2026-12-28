@@ -21,7 +21,8 @@ import numpy as np
 from nadmon import anytime_valid as av
 from nadmon.policies import (HabitChangePolicy, HiddenFactorPolicy, LabellingPolicy,
                              ScorePolicy, TopKAuditPolicy, WorkloadAlertFirstPolicy)
-from nadmon.propensity_estimation import gamma_hat, rolling_probabilities, true_gamma
+from nadmon.propensity_estimation import (GAMMA_CAP, gamma_hat, rolling_probabilities,
+                                          true_gamma)
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class Settings:
     gammas: tuple = (1.05, 1.1, 1.25, 1.5)
     refit_every: int = 5
     q_floor: float = 0.01
+    design: str = "D35"  # "D36": L5s instead of L5, monitors M5 and M6, cumulative gamma_hat
 
 
 def read_settings(path: Path) -> tuple[Settings, int]:
@@ -48,6 +50,8 @@ def read_settings(path: Path) -> tuple[Settings, int]:
     if extra:
         raise ValueError(f"unknown settings: {sorted(extra)}")
     vals = {k: tuple(v) if isinstance(v, list) else v for k, v in raw.items() if k in known}
+    if vals.get("design", "D35") not in ("D35", "D36"):
+        raise ValueError("design must be D35 or D36")
     return Settings(**vals), int(raw.get("history_windows", 10))
 
 
@@ -58,7 +62,10 @@ def processes(s: Settings) -> dict[str, LabellingPolicy]:
            "L3": TopKAuditPolicy(s.capacity, s.audit),
            "L4": HabitChangePolicy(l2, s.habit_start, s.habit_factor)}
     for g in s.gamma_true:
-        out[f"L5_g{g:g}"] = HiddenFactorPolicy(l2, g)
+        if s.design == "D36":
+            out[f"L5s_g{g:g}"] = HiddenFactorPolicy(l2, g, normals_down=True)
+        else:
+            out[f"L5_g{g:g}"] = HiddenFactorPolicy(l2, g)
     return out
 
 
@@ -105,17 +112,26 @@ def run_stream(y, p, score, history, seed: int, thresholds: dict, s: Settings = 
         if pol.q_min > 0:
             alarms[(name, "M0")] = run(q_true, pol.q_min)
         alarms[(name, "M1")] = run(np.ones(len(y)), 1.0)
-        for est, mon in (("counted", "M2"), ("logistic", "M3")):
+        d36 = s.design == "D36"
+        ests = [("counted", "M2"), ("logistic", "M3")] + ([("flexible", "M5")] if d36 else [])
+        for est, mon in ests:
             r = rolling_probabilities(est, p, score, lab, W, s.delay, (hp, hs, h_lab),
-                                      s.refit_every, s.q_floor)
+                                      s.refit_every, s.q_floor,
+                                      cumulative=d36 and est != "counted")
             alarms[(name, mon)] = run(r.q, r.q_min)
             if est == "logistic":
                 for g in s.gammas:
                     alarms[(name, f"M4_g{g:g}")] = run(r.q, r.q_min, g)
+            if est == "flexible":
+                margin = np.minimum(np.maximum(r.gamma_cum, 1.0), GAMMA_CAP)
+                alarms[(name, "M6")] = run(r.q, r.q_min, margin)
             for first, last, n_fit in r.fits:
                 rows = slice(first * W, (last + 1) * W)
-                errors.append({"process": name, "estimator": est, "first_window": first,
-                               "last_window": last, "fit_records": n_fit,
-                               "gamma_hat": gamma_hat(r.q[rows], lab[:cut][rows]),
-                               "true_gamma": true_gamma(q_true[:cut][rows], r.q[rows])})
+                row = {"process": name, "estimator": est, "first_window": first,
+                       "last_window": last, "fit_records": n_fit,
+                       "gamma_hat": gamma_hat(r.q[rows], lab[:cut][rows]),
+                       "true_gamma": true_gamma(q_true[:cut][rows], r.q[rows])}
+                if r.gamma_cum is not None:
+                    row["gamma_cum"] = float(r.gamma_cum[first * W])
+                errors.append(row)
     return alarms, errors

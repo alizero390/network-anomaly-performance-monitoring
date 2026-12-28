@@ -12,6 +12,12 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (Paper 2: D36, the revised design; 2026-12-28)
+- D36 in `RESEARCH_DECISIONS.md`, recorded before any D36 code; the flexible model's setting amended before any D36 run (reason in the entry).
+- `nadmon.propensity_estimation`: `FlexiblePropensity` (monotone histogram gradient boosting with the window score rank, M5), cumulative out-of-sample `gamma_hat` per refit (`rolling_probabilities(..., cumulative=True)`), `GAMMA_CAP`.
+- `HiddenFactorPolicy(normals_down=True)` (L5s); AV_ipw margins may differ per record (M6 uses each period's cumulative gamma_hat).
+- `configs/paper2_d36.toml`; `scripts/run_paper2.py --design D36` (results in `results/paper2_d36/`), one thread per worker.
+
 ### Added (Paper 2: D35 recorded and validation runner; 2026-12-27)
 - D35 in `RESEARCH_DECISIONS.md` (approved by Ali Raza before any D35 run on data). The test run waits for Prof. Kotenko's view or Ali's decision.
 - `configs/paper2.toml` (the approved settings), `nadmon.paper2.run_stream` (every labelling process and monitor on one stream, with measured and true estimation error per refit period), `scripts/run_paper2.py` (the controlled UNSW-NB15 grid; labelling history from the reference half of validation only), `tests/test_paper2_runner.py`.
