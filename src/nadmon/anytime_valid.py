@@ -64,7 +64,7 @@ def threshold_with_margin(theta: float, gamma: float) -> float:
 
 
 def increments(y: np.ndarray, p: np.ndarray, q: np.ndarray, theta: float, cls: int,
-               q_min, gamma: float = 1.0) -> np.ndarray:
+               q_min, gamma=1.0) -> np.ndarray:
     """Scaled weighted increments of the records of class ``cls`` (all given records).
 
     Miss stream: cls = 1, error = prediction 0. False-positive stream: cls = 0,
@@ -74,18 +74,20 @@ def increments(y: np.ndarray, p: np.ndarray, q: np.ndarray, theta: float, cls: i
     estimated probabilities). With a margin ``gamma`` > 1 (Paper 2) the increment is
     (1/q) [e (1 - theta) / gamma - (1 - e) gamma theta]: its mean is still <= 0 under
     the null whenever every true probability lies in [q / gamma, q * gamma]
-    (docs/PAPER2_MARGIN.md). ``gamma`` = 1 gives Paper 1's increment exactly.
+    (docs/PAPER2_MARGIN.md). ``gamma`` = 1 gives Paper 1's increment exactly. ``gamma``
+    may also be one value per record, fixed before the record's label (D36's M6).
     """
     if not 0 < theta < 1:
         raise ValueError("theta must be in (0, 1)")
-    if gamma < 1:
-        raise ValueError("gamma must be >= 1")
+    gamma = np.asarray(gamma, dtype=float)
+    if np.any(gamma < 1) or not np.all(np.isfinite(gamma)):
+        raise ValueError("gamma must be finite and >= 1")
     y, p, q = np.asarray(y), np.asarray(p), np.asarray(q, dtype=float)
     q_min = np.asarray(q_min, dtype=float)
     if np.any(q < q_min - 1e-12) or np.any(q_min <= 0):
         raise ValueError("every labelling probability must be >= q_min > 0")
     err = (p != cls).astype(float)
-    if gamma == 1:
+    if np.all(gamma == 1):
         out = (err - theta) / q * (q_min / theta)
     else:
         out = (err * (1 - theta) / gamma - (1 - err) * gamma * theta) / q \
@@ -167,7 +169,7 @@ def av_alarms(y: np.ndarray, p: np.ndarray, labelled: np.ndarray, q: np.ndarray,
               horizon: int | None = None, delta: float = DELTA,
               stop_when=None, attack_chance: np.ndarray | None = None, cap: float = 0.0,
               q_by_prediction: dict[int, float] | None = None,
-              gamma: float = 1.0) -> list[int]:
+              gamma=1.0) -> list[int]:
     """Alarm data windows of AV_ipw, or of AV_dr with ``attack_chance`` (delay 0; delay is
     a shift of alarm times).
 
@@ -179,7 +181,7 @@ def av_alarms(y: np.ndarray, p: np.ndarray, labelled: np.ndarray, q: np.ndarray,
     """
     if attack_chance is not None and q_by_prediction is None:
         raise ValueError("AV_dr needs q_by_prediction")
-    if attack_chance is not None and gamma != 1:
+    if attack_chance is not None and np.any(np.asarray(gamma) != 1):
         raise ValueError("the margin gamma is defined for AV_ipw only")
     y, p = np.asarray(y), np.asarray(p)
     lab = np.asarray(labelled, dtype=bool)
@@ -192,11 +194,12 @@ def av_alarms(y: np.ndarray, p: np.ndarray, labelled: np.ndarray, q: np.ndarray,
     window = np.arange(cut) // window_size
     m = lab[:cut]
     q_min_all = np.broadcast_to(np.asarray(q_min, dtype=float), (len(y),))
+    gamma_all = np.broadcast_to(np.asarray(gamma, dtype=float), (len(y),))
     wealth = []
     for name, cls in (("miss", 1), ("fp", 0)):
         if attack_chance is None:
             v = increments(y[:cut][m], p[:cut][m], q[:cut][m], thresholds[name], cls,
-                           q_min_all[:cut][m], gamma)
+                           q_min_all[:cut][m], gamma_all[:cut][m])
             wealth.append(window_log_wealth(v, window[m], n_windows))
         else:
             v = dr_increments(y[:cut], p[:cut], m, q[:cut], attack_chance[:cut],

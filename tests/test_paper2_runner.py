@@ -32,3 +32,59 @@ def test_run_stream_gives_every_monitor_and_error_rows():
     again, _ = p2.run_stream(y, p, score, (hy, p[:5000], score[:5000]), 1,
                              {"miss": 0.1288, "fp": 0.0332}, s, only=["L1", "L3"])
     assert again == alarms
+
+
+def _synthetic(n_windows=20, W=1000, seed=0):
+    rng = np.random.default_rng(seed)
+    n = n_windows * W
+    y = (rng.random(n) < 0.2).astype(int)
+    score = np.where(y == 1, rng.beta(6, 1.5, n), rng.beta(1, 12, n))
+    return y, (score >= 0.5).astype(int), score
+
+
+def test_d36_config_and_processes():
+    s, _ = p2.read_settings(PROJECT_DIR / "configs" / "paper2_d36.toml")
+    assert s.design == "D36" and s.gamma_true == (1.5, 2.0, 3.0)
+    assert s == replace(p2.Settings(), design="D36", gamma_true=(1.5, 2.0, 3.0))
+    assert list(p2.processes(s))[-3:] == ["L5s_g1.5", "L5s_g2", "L5s_g3"]
+
+
+def test_d36_reproduces_d35_monitors_and_adds_m5_m6():
+    W = 1000
+    y, p, score = _synthetic(20, W)
+    hist = _synthetic(6, W, seed=1)
+    base = replace(p2.Settings(), window_size=W, capacity=200)
+    thr = {"miss": 0.1288, "fp": 0.0332}
+    a35, _ = p2.run_stream(y, p, score, hist, 3, thr, base, only=["L1", "L3"])
+    a36, e36 = p2.run_stream(y, p, score, hist, 3, thr, replace(base, design="D36"),
+                             only=["L1", "L3"])
+    for key, val in a35.items():
+        assert a36[key] == val  # M0-M4 unchanged on the same draws
+    assert {m for (_, m) in a36} - {m for (_, m) in a35} == {"M5", "M6"}
+    cum = [e["gamma_cum"] for e in e36 if e["estimator"] == "flexible"]
+    assert cum and all(g >= 1 for g in cum)
+
+
+def test_flexible_model_follows_the_triage_step():
+    from nadmon.policies import TopKAuditPolicy
+    from nadmon.propensity_estimation import rolling_probabilities
+    W = 5000
+    y, p, score = _synthetic(20, W, seed=11)
+    hist = _synthetic(10, W, seed=12)
+    pol = TopKAuditPolicy(1000, 0.025)
+    # label seeds differ from the data seeds: equal seeds would tie labels to classes
+    lab, h_lab = pol.draw(p, 101, score, W), pol.draw(hist[1], 102, hist[2], W)
+    q_true = pol.probabilities(p, score, W)
+    flex = rolling_probabilities("flexible", p, score, lab, W, 5, (hist[1], hist[2], h_lab))
+    logi = rolling_probabilities("logistic", p, score, lab, W, 5, (hist[1], hist[2], h_lab))
+    audited = q_true < 1
+    err_flex = np.median(np.abs(np.log(flex.q[audited] / 0.025)))
+    err_logi = np.median(np.abs(np.log(logi.q[audited] / 0.025)))
+    assert err_flex < err_logi and err_flex < np.log(1.1)
+
+
+def test_hidden_factor_both_ways():
+    from nadmon.policies import AlertFirstPolicy, HiddenFactorPolicy
+    pol = HiddenFactorPolicy(AlertFirstPolicy(0.9, 0.1), 2.0, normals_down=True)
+    q = pol.probabilities(np.array([0, 0, 1, 1]), y_true=np.array([0, 1, 0, 1]))
+    assert q.tolist() == [0.05, 0.2, 0.9, 0.9] and pol.q_min == 0.05

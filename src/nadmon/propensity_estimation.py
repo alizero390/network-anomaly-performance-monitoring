@@ -27,20 +27,33 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from scipy.stats import beta
+from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 
 Q_FLOOR = 0.01  # design D35 (approved 2026-12-27): probabilities kept at or above 1%
 REFIT_EVERY = 5
+FLEX_MAX_RECORDS = 50_000  # D36: the flexible model is fitted on at most this many records
+GAMMA_CAP = 10.0  # D36: M6's margin is capped here (no detection is possible beyond it)
 
 
-def features(y_pred: np.ndarray, score: np.ndarray | None, window_size: int) -> np.ndarray:
+def features(y_pred: np.ndarray, score: np.ndarray | None, window_size: int,
+             rank: bool = False) -> np.ndarray:
     """Columns: attack score (the prediction if no score), alert flag, the window's
-    share of alerts. Everything is known before any label of the window is released."""
+    share of alerts and, with ``rank`` (D36), the share of the window's records with a
+    lower score. Everything is known before any label of the window is released."""
     y_pred = np.asarray(y_pred)
     s = y_pred.astype(float) if score is None else np.asarray(score, dtype=float)
     win = np.arange(len(y_pred)) // window_size
     share = np.bincount(win, weights=(y_pred == 1).astype(float)) / window_size
-    return np.column_stack([s, (y_pred == 1).astype(float), share[win]])
+    cols = [s, (y_pred == 1).astype(float), share[win]]
+    if rank:
+        r = np.empty(len(s))
+        for w in range(int(win.max()) + 1 if len(s) else 0):
+            rows = np.flatnonzero(win == w)
+            order = np.argsort(s[rows], kind="stable")
+            r[rows[order]] = np.arange(len(rows)) / window_size
+        cols.append(r)
+    return np.column_stack(cols)
 
 
 class PropensityEstimator(ABC):
@@ -97,7 +110,38 @@ class LogisticPropensity(PropensityEstimator):
         return self.model.predict_proba(x)[:, 1]
 
 
-ESTIMATORS = {"counted": CountedRates, "logistic": LogisticPropensity}
+@dataclass
+class FlexiblePropensity(PropensityEstimator):
+    """D36 M5: histogram gradient boosting on the features with the window rank; fitted
+    on at most FLEX_MAX_RECORDS records sampled with a fixed seed. Monotone: the chance
+    never falls as score, alert flag or rank rise, never rises with the alert share."""
+
+    name: str = "flexible"
+    model: HistGradientBoostingClassifier | None = None
+
+    def fit(self, x, labelled):
+        lab = np.asarray(labelled, dtype=int)
+        if len(lab) > FLEX_MAX_RECORDS:
+            keep = np.random.default_rng(0).choice(len(lab), FLEX_MAX_RECORDS, replace=False)
+            x, lab = x[np.sort(keep)], lab[np.sort(keep)]
+        if lab.min() == lab.max():
+            self.model, self._const = None, float(lab[0])
+            return self
+        mono = [1, 1, -1, 1]  # score, alert, window alert share (workload), rank
+        self.model = HistGradientBoostingClassifier(
+            max_iter=100, learning_rate=0.05, max_depth=3, min_samples_leaf=2000,
+            monotonic_cst=mono, early_stopping=False, random_state=0).fit(x, lab)
+        return self
+
+    def predict(self, x):
+        if self.model is None:
+            return np.full(len(x), self._const)
+        return self.model.predict_proba(x)[:, 1]
+
+
+ESTIMATORS = {"counted": CountedRates, "logistic": LogisticPropensity,
+              "flexible": FlexiblePropensity}
+USES_RANK = {"flexible"}
 
 
 @dataclass
@@ -107,18 +151,24 @@ class RollingEstimate:
     q: np.ndarray  # estimated probability of each record
     q_min: np.ndarray  # the floor of each record's period (fixed at its fit)
     fits: list  # (first window, last window, records used) per period
+    gamma_cum: np.ndarray | None = None  # D36: cumulative gamma_hat of each record's period
 
 
 def rolling_probabilities(estimator: str, y_pred: np.ndarray, score: np.ndarray | None,
                           labelled: np.ndarray, window_size: int, delay: int,
                           history: tuple[np.ndarray, np.ndarray | None, np.ndarray] | None = None,
-                          refit_every: int = REFIT_EVERY, q_floor: float = Q_FLOOR
-                          ) -> RollingEstimate:
+                          refit_every: int = REFIT_EVERY, q_floor: float = Q_FLOOR,
+                          cumulative: bool = False) -> RollingEstimate:
     """Estimated labelling probability of every record, using only the past.
 
     ``history`` = (y_pred, score, labelled) of earlier records (the validation windows),
     used in every fit. A period's model is fitted at its first window w on the history
     plus stream windows j with j + delay < w.
+
+    With ``cumulative`` (D36) every period also gets the gamma_hat of all records
+    released before it, each with the probability it was given out of sample: stream
+    records keep their period's estimate, history records get 2-fold cross-fitted
+    estimates (first and second half of the history windows).
     """
     if not 0 < q_floor <= 1:
         raise ValueError("q_floor must be in (0, 1]")
@@ -127,16 +177,28 @@ def rolling_probabilities(estimator: str, y_pred: np.ndarray, score: np.ndarray 
     y_pred, lab = np.asarray(y_pred), np.asarray(labelled, dtype=bool)
     n_windows = len(y_pred) // window_size
     cut = n_windows * window_size
-    x = features(y_pred[:cut], None if score is None else np.asarray(score)[:cut], window_size)
+    rank = estimator in USES_RANK
+    x = features(y_pred[:cut], None if score is None else np.asarray(score)[:cut], window_size,
+                 rank)
     if history is not None:
         hy, hs, hl = history
         n_h = (len(hy) // window_size) * window_size
         hx = features(np.asarray(hy)[:n_h], None if hs is None else np.asarray(hs)[:n_h],
-                      window_size)
+                      window_size, rank)
         hl = np.asarray(hl, dtype=bool)[:n_h]
     else:
-        hx, hl = np.empty((0, 3)), np.empty(0, dtype=bool)
+        hx, hl = np.empty((0, x.shape[1])), np.empty(0, dtype=bool)
     q, q_min, fits = np.empty(cut), np.empty(cut), []
+    gamma_cum = np.empty(cut) if cumulative else None
+    if cumulative:
+        half = (len(hl) // window_size // 2) * window_size
+        if half == 0:
+            raise ValueError("cumulative gamma_hat needs at least 2 history windows")
+        h_oos = np.empty(len(hl))
+        for fit_rows, pred_rows in ((slice(half, None), slice(0, half)),
+                                    (slice(0, half), slice(half, None))):
+            m = ESTIMATORS[estimator]().fit(hx[fit_rows], hl[fit_rows])
+            h_oos[pred_rows] = np.clip(m.predict(hx[pred_rows]), q_floor, 1.0)
     for start in range(0, n_windows, refit_every):
         stop = min(start + refit_every, n_windows)
         known = max(0, start - delay) * window_size  # windows j < start - delay
@@ -149,8 +211,11 @@ def rolling_probabilities(estimator: str, y_pred: np.ndarray, score: np.ndarray 
         rows = slice(start * window_size, stop * window_size)
         q[rows] = np.clip(model.predict(x[rows]), floor, 1.0)
         q_min[rows] = floor
+        if cumulative:
+            gamma_cum[rows] = gamma_hat(np.concatenate([h_oos, q[:known]]),
+                                        np.concatenate([hl, lab[:known]]))
         fits.append((start, stop - 1, len(fl)))
-    return RollingEstimate(q, q_min, fits)
+    return RollingEstimate(q, q_min, fits, gamma_cum)
 
 
 def gamma_hat(q_hat: np.ndarray, labelled: np.ndarray, n_groups: int = 10,

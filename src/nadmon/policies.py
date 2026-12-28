@@ -261,12 +261,15 @@ class HabitChangePolicy(LabellingPolicy):
 @dataclass(frozen=True)
 class HiddenFactorPolicy(LabellingPolicy):
     """L5: ``base``, but records predicted normal that are true attacks are labelled
-    ``gamma_true`` times as often (analysts' hunches; capped at 1). The only policy that
+    ``gamma_true`` times as often (analysts' hunches; capped at 1). With
+    ``normals_down`` (D36 L5s) true normal records predicted normal are also labelled
+    1/``gamma_true`` times as often. The only policy that
     reads the true labels: it breaks condition (i) of Proposition 4 on purpose, and the
     monitor cannot see the cause."""
 
     base: LabellingPolicy
     gamma_true: float
+    normals_down: bool = False  # D36 L5s: true normal non-alerts labelled 1/gamma as often
 
     def __post_init__(self) -> None:
         if self.gamma_true < 1:
@@ -274,7 +277,8 @@ class HiddenFactorPolicy(LabellingPolicy):
 
     @property
     def name(self) -> str:
-        return f"{self.base.name}_hidden{self.gamma_true:g}"
+        kind = "hiddenboth" if self.normals_down else "hidden"
+        return f"{self.base.name}_{kind}{self.gamma_true:g}"
 
     def probabilities(self, y_pred, score=None, window_size=None, y_true=None) -> np.ndarray:
         if y_true is None:
@@ -284,11 +288,15 @@ class HiddenFactorPolicy(LabellingPolicy):
         q = self.base.probabilities(y_pred, score, window_size).astype(float)
         boost = (np.asarray(y_pred) != 1) & (np.asarray(y_true) == 1)
         q[boost] = np.minimum(1.0, q[boost] * self.gamma_true)
+        if self.normals_down:
+            down = (np.asarray(y_pred) != 1) & (np.asarray(y_true) != 1)
+            q[down] = q[down] / self.gamma_true
         return q
 
     @property
     def q_min(self) -> float:
-        return float(self.base.q_min)
+        g = self.gamma_true if self.normals_down else 1.0
+        return float(self.base.q_min / g)
 
     def draw(self, y_pred, seed, score=None, window_size=None, y_true=None) -> np.ndarray:
         q = self.probabilities(y_pred, score, window_size, y_true)

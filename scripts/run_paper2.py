@@ -6,6 +6,8 @@ Usage (repository root, virtual environment active, raw data and predictions ava
     python scripts/run_paper2.py --partition validation             # full validation run
     python scripts/run_paper2.py --partition test --confirm-committed   # once, later
 
+    add --design D36 for the revised design (configs/paper2_d36.toml, results/paper2_d36/)
+
 Streams are the D24-D30 streams of the controlled UNSW-NB15 grid (feb_rf; same
 scenarios, seeds and records). In each stream every labelling process L1-L5 draws its
 labels, and the monitors M0 (true probabilities), M1 (unweighted), M2 (counted rates),
@@ -19,10 +21,15 @@ stream_results.csv.gz, summary.csv, gamma.csv.gz and run.json.
 
 from __future__ import annotations
 
-import argparse
-import json
-import multiprocessing as mp
-import sys
+import os
+
+# one thread per worker: the workers already use the cores (set before numpy/sklearn load)
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+
+import argparse  # noqa: E402
+import json  # noqa: E402
+import multiprocessing as mp  # noqa: E402
+import sys  # noqa: E402
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -43,8 +50,10 @@ from nadmon import scenarios as sc  # noqa: E402
 from nadmon.config import PROJECT_DIR  # noqa: E402
 from nadmon.provenance import run_metadata  # noqa: E402
 
-CONFIG = PROJECT_DIR / "configs" / "paper2.toml"
-OUT = PROJECT_DIR / "results" / "paper2"
+CONFIGS = {"D35": PROJECT_DIR / "configs" / "paper2.toml",
+           "D36": PROJECT_DIR / "configs" / "paper2_d36.toml"}
+OUTS = {"D35": PROJECT_DIR / "results" / "paper2",
+        "D36": PROJECT_DIR / "results" / "paper2_d36"}
 G: dict = {}
 
 
@@ -91,7 +100,9 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--confirm-committed", action="store_true")
+    parser.add_argument("--design", choices=("D35", "D36"), default="D35")
     args = parser.parse_args()
+    CONFIG, OUT = CONFIGS[args.design], OUTS[args.design]
     test = args.partition == "test"
     if args.quick and test:
         raise SystemExit("--quick is for validation only.")
@@ -106,7 +117,9 @@ def main() -> None:
     p2s, n_hist = p2.read_settings(CONFIG)
     out = OUT / (args.partition + ("_quick" if args.quick else ""))
     if test and (out / "run.json").is_file():
-        raise SystemExit("A D35 test run already exists: the test partition is used once.")
+        raise SystemExit(f"A {args.design} test run already exists: the test partition is used once.")
+    if p2s.design != args.design:
+        raise SystemExit(f"{CONFIG.name} is for design {p2s.design}, not {args.design}.")
     start = time.time()
     scfg = frozen.read_config(rb.STRATEGIES)
     cal = frozen.calibration_from_config(scfg)
@@ -155,11 +168,19 @@ def main() -> None:
     gam = pd.concat(gammas, ignore_index=True)
     gam.to_csv(out / "gamma.csv.gz", index=False, lineterminator="\n")
     gam["covered"] = gam["true_gamma"] <= gam["gamma_hat"]
-    cover = gam.groupby(["condition" if "condition" in gam else "process", "estimator"]).agg(
-        gamma_hat_median=("gamma_hat", "median"), true_gamma_median=("true_gamma", "median"),
-        covered_share=("covered", "mean")).reset_index()
+    aggs = dict(gamma_hat_median=("gamma_hat", "median"),
+                true_gamma_median=("true_gamma", "median"), covered_share=("covered", "mean"))
+    if "gamma_cum" in gam:
+        gam["covered_cum"] = (gam["true_gamma"] <= gam["gamma_cum"]).astype(float).where(
+            gam["gamma_cum"].notna())
+        last = gam["first_window"] == gam["first_window"].max()
+        gam["gamma_cum_last"] = gam["gamma_cum"].where(last)
+        aggs.update(gamma_cum_median=("gamma_cum", "median"),
+                    gamma_cum_last_median=("gamma_cum_last", "median"),
+                    covered_cum_share=("covered_cum", "mean"))
+    cover = gam.groupby(["process", "estimator"]).agg(**aggs).reset_index()
     cover.to_csv(out / "gamma_summary.csv", index=False, lineterminator="\n")
-    info = {"partition": args.partition, "quick": args.quick, "decision": "D35",
+    info = {"partition": args.partition, "quick": args.quick, "decision": args.design,
             "settings": p2s.__dict__, "history_windows": n_hist, "thresholds": thr,
             "config_sha256": frozen.config_hash(CONFIG),
             "pr_config_sha256": frozen.config_hash(rpb.CONFIG),
