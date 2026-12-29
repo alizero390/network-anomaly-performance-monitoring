@@ -42,7 +42,17 @@ False alarm = share of S0 and H1–H3 streams with any alarm (highest over the f
 ## Findings
 
 1. **The flexible estimator fixes triage.** Under L3, M5 detects all six harmful scenarios (100%, like M0), with no false alarms. M3 missed both false-positive bursts entirely (0 of 200). The cost is time: the median delay is 12.5 windows against M0's 9.5.
-2. **The flexible estimator handles the habit change worse than the logistic one.** Under L4, M5 detects X1 hard-attack mix in 4% of streams, against M3's 90% and M0's 100%. Its overall detection is 52.1%, against M3's 74.2%. This is not explained yet. It needs a per-period check of the estimates after window 11 before the paper can describe it.
+2. **The flexible estimator handles the habit change worse than the logistic one, because its errors multiply.** Under L4, M5 detects X1 hard-attack mix in 4% of streams, against M3's 90% and M0's 100%. Its overall detection is 52.1%, against M3's 74.2%. `validation/gamma.csv.gz` shows why (median true Γ per refit period, flexible / logistic):
+
+    | Refit period starts at window | 0 | 5 | 10 | 15 | 20 | 25 | 30 | 35 |
+    |---|---|---|---|---|---|---|---|---|
+    | L2 (no change) | 1.80 / 1.12 | 1.79 / 1.12 | 1.57 / 1.08 | 1.56 / 1.07 | 1.56 / 1.09 | 1.59 / 1.09 | 1.57 / 1.06 | 1.47 / 1.06 |
+    | L4 (audit halved from window 11) | 1.71 / 1.12 | 1.71 / 1.12 | 3.06 / 2.14 | 2.97 / 2.10 | 2.99 / 1.96 | 2.92 / 1.80 | 2.27 / 1.54 | 2.10 / 1.31 |
+
+    - *Both models overestimate after the change.* Halving the audit makes both estimate the chance of labelling a non-alert about 2 times too high, so missed attacks count about half as much.
+    - *M5's errors multiply.* Its worst records were already off by about 1.7 before the change, so the two errors combine to about 3 (1.7 × 2 = 3.4 at most). The logistic model starts at 1.1, reaches about 2.1, and recovers to 1.31 by window 35. The flexible model only reaches 2.10.
+    - *Neither model can tell old from new.* Neither has a time variable, so pre-change history keeps pulling the estimates back. Giving recent decisions more weight is the natural fix. It is left for a later design, because changing it now would be tuning on validation.
+
 3. **The flexible estimator absorbs most of the hunch effect.** At Γ_true = 3, the logistic M3 false-alarms on 97% of stable or harmless streams, and even M4 with Γ = 1.1 on 31.5%. M5 raises none. The likely reason: missed attacks have higher scores than correctly passed normal records, so a model that follows the score and rank closely learns most of the analysts' "hidden" preference. A hidden factor is only hidden to the extent that the detector's score does not reflect it. M5 does not cover the true per-record Γ (median true 8.9 at Γ_true = 3), so its protection here is empirical, not proved.
 4. **The measured margin is still the weak step, for two opposite reasons.**
    - *Too wide for detection.* M6 keeps no false alarms but loses detection. Under L1 its Γ̂ (median 1.45 at the last refit) raises the miss threshold to about 24%, above the harmful miss rates, so it detects none of the X1 streams.
