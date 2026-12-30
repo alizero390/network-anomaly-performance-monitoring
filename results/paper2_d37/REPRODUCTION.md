@@ -19,4 +19,12 @@ The full LUFlow run takes about 6.5 minutes per draw per stream on the workspace
 | `results/luflow/rf/test_predictions.csv.gz` | 6a6bd8a03cc62e44935f24e15ecd71b98772649674a6b040eeefa47390038035 |
 | `results/luflow/hgb/test_predictions.csv.gz` | d801111260d6e7c75d19d636e1e5438ea9869898e104f7eba977c693e95f9a6e |
 
-Kyoto is rebuilt on Ali's computer, which holds the Kyoto data, with the same check.
+## Kyoto 2006+
+
+Rebuilt on 30 December 2026 on Ali's computer, which holds the Kyoto data, with `run_kyoto.py prepare`, `train --model rf`, `train --model hgb` and `validation`:
+
+- *Windows.* `prepare` found 1,666,360 training records (attack share 0.430), 12 validation windows and 60 test windows, with no month missing.
+- *Reference.* `validation` printed the committed reference values exactly: rf with pi0 0.4837, recall 0.9795, n_min 44, calibrated F1 0.9656, thresholds 0.1166 / 0.1562; hgb with recall 0.9866, n_min 29, F1 0.9687, thresholds 0.1102 / 0.1572.
+- *The rewritten config.* `git diff --ignore-cr-at-eol configs/kyoto.toml` showed no difference. The file differed only in Windows line endings and was restored from git.
+
+Both Kyoto detectors therefore reproduce Paper 1 exactly. The D37 check then found the events of Paper 1 on all six streams.
