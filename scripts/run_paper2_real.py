@@ -12,8 +12,8 @@ and the monitors M0-M6 run (nadmon.paper2.run_stream, configs/paper2_d36.toml un
 The labelling history is the stream's own reference period (Kyoto 2010, LUFlow August
 2020, CIC Thursday validation half). Alarms are judged with the D20 rules
 (nadmon.natural_bias). Outputs: results/paper2_d37/<stream>/draws.csv.gz, table.csv,
-gamma.csv.gz, and results/paper2_d37/run.json. Each stream is used once for D37: the
-script refuses to run again when run.json exists.
+gamma.csv.gz and run.json. Each stream is used once for D37: the script refuses to run a
+stream again when its run.json exists. --streams runs only the named streams.
 """
 
 from __future__ import annotations
@@ -131,7 +131,12 @@ def main() -> None:
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--confirm-committed", action="store_true")
+    parser.add_argument("--streams", nargs="+", help="run only these streams, e.g. kyoto_rf")
     args = parser.parse_args()
+    names = [n for n, _ in streams()]
+    chosen = args.streams or names
+    if set(chosen) - set(names):
+        raise SystemExit(f"unknown streams: {sorted(set(chosen) - set(names))}; known: {names}")
     if not args.check:
         for cfg in CONFIGS_USED:
             committed = frozen.committed_unchanged(cfg, PROJECT_DIR)
@@ -139,8 +144,9 @@ def main() -> None:
                 raise SystemExit(f"{cfg.name} has uncommitted changes. Commit it first.")
             if committed is None and not args.confirm_committed:
                 raise SystemExit(f"Commit {cfg.name}, then run with --confirm-committed.")
-        if (OUT / "run.json").is_file():
-            raise SystemExit("The D37 run already exists: each stream is used once.")
+        done = [n for n in chosen if (OUT / n / "run.json").is_file()]
+        if done:
+            raise SystemExit(f"Already run (each stream is used once for D37): {done}")
     p2s, _ = p2.read_settings(CONFIG)
     if p2s.design != "D36":
         raise SystemExit("D37 uses the D36 settings unchanged.")
@@ -149,6 +155,8 @@ def main() -> None:
     start, info = time.time(), {}
     method = "fork" if "fork" in mp.get_all_start_methods() else "spawn"
     for name, loader in streams():
+        if name not in chosen:
+            continue
         print(f"== {name}: loading ...", flush=True)
         shared, n, nh = prepare(name, loader, s, scfg, p2s)
         ev = len(shared["truth"].events)
@@ -172,15 +180,15 @@ def main() -> None:
         pd.DataFrame(errs).to_csv(out / "gamma.csv.gz", index=False, lineterminator="\n")
         info[name] = {"test_windows": n, "history_windows": nh, "events": ev,
                       "events_windows": shared["truth"].events}
+        (out / "run.json").write_text(json.dumps(
+            {"decision": "D37", "stream": name, "draws": DRAWS, **info[name],
+             "configs_sha256": {c.name: frozen.config_hash(c) for c in CONFIGS_USED},
+             "minutes": round((time.time() - start) / 60, 1), **run_metadata()},
+            indent=2, default=str) + "\n", encoding="utf-8")
         print(f"   done ({(time.time() - start) / 60:.0f} min)", flush=True)
     if args.check:
         print("Check finished; nothing written.")
         return
-    (OUT / "run.json").write_text(json.dumps(
-        {"decision": "D37", "draws": DRAWS, "streams": info,
-         "configs_sha256": {c.name: frozen.config_hash(c) for c in CONFIGS_USED},
-         "minutes": round((time.time() - start) / 60, 1), **run_metadata()},
-        indent=2, default=str) + "\n", encoding="utf-8")
     print(f"Done in {(time.time() - start) / 60:.1f} minutes. Outputs in {OUT}")
 
 
