@@ -12,6 +12,10 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (Paper 2: D37, real traffic; 2026-12-30)
+- D37 in `RESEARCH_DECISIONS.md`, recorded before any D37 code.
+- `scripts/run_paper2_real.py`: the D36 design on Paper 1's natural test streams (Kyoto 2006+, LUFlow, CIC-IDS-2017 Friday; rf and hgb), 50 label draws, alarms judged with the D20 rules; `--check` loads everything and runs one draw without writing. `tests/test_paper2_real.py`.
+
 ### Added (Paper 2: D36, the revised design; 2026-12-28)
 - D36 in `RESEARCH_DECISIONS.md`, recorded before any D36 code; the flexible model's setting amended before any D36 run (reason in the entry).
 - `nadmon.propensity_estimation`: `FlexiblePropensity` (monotone histogram gradient boosting with the window score rank, M5), cumulative out-of-sample `gamma_hat` per refit (`rolling_probabilities(..., cumulative=True)`), `GAMMA_CAP`.
