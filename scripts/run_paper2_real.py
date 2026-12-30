@@ -56,6 +56,13 @@ SEED_OFFSET = 37000
 G: dict = {}
 
 
+def luflow_test(m: str) -> pd.DataFrame:
+    """LUFlow test predictions: the saved file when present (made by the reproduced
+    detector where the LUFlow clone is, D37 amendment), else from the model."""
+    path = rl.OUT / m / "test_predictions.csv.gz"
+    return pd.read_csv(path) if path.is_file() else rl.test_windows(m)
+
+
 def streams() -> list[tuple[str, callable]]:
     """(name, loader) for the six streams; a loader returns (history, test, thresholds)."""
     pr = tomllib.loads(rpb.CONFIG.read_text(encoding="utf-8"))
@@ -64,7 +71,7 @@ def streams() -> list[tuple[str, callable]]:
     for m in ("rf", "hgb"):
         out.append((f"kyoto_{m}", lambda m=m: (rk.validation_frame(m), rk.test_frame(m),
                                                ky[f"{m}_thresholds"])))
-        out.append((f"luflow_{m}", lambda m=m: (rl.validation(m), rl.test_windows(m),
+        out.append((f"luflow_{m}", lambda m=m: (rl.validation(m), luflow_test(m),
                                                 pr[f"luflow_{m}"])))
         run_dir = rbc.RESULTS / "runs" / f"cic2_{m}"
         out.append((f"cic2_{m}", lambda m=m, d=run_dir: (rbc.load(d, "validation"),
