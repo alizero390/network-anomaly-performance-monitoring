@@ -101,9 +101,13 @@ def test_d38_config_and_reproduction_of_m5_m6():
     thr = {"miss": 0.1288, "fp": 0.0332}
     a36, _ = p2.run_stream(y, p, score, hist, 3, thr, base, only=["L1"])
     a38, _ = p2.run_stream(y, p, score, hist, 3, thr, replace(base, design="D38"), only=["L1"])
-    assert {m for (_, m) in a38} == {"M0", "M1", "M5", "M6", "M7", "M8"}
-    for m in ("M0", "M1", "M5", "M6"):
-        assert a38[("L1", m)] == a36[("L1", m)]
+    assert {m for (_, m) in a38} == {"M0", "M1", "M7", "M8"}
+    both, _ = p2.run_stream(y, p, score, hist, 3, thr, replace(base, design="D38+M5"),
+                            only=["L1"])
+    for m in ("M0", "M1", "M5", "M6"):  # D38's code reproduces D36 on the same draws
+        assert both[("L1", m)] == a36[("L1", m)]
+    for m in ("M0", "M1", "M7", "M8"):
+        assert both[("L1", m)] == a38[("L1", m)]
 
 
 def test_position_feature_follows_ties_broken_by_arrival():

@@ -124,11 +124,15 @@ class FlexiblePropensity(PropensityEstimator):
 
     def fit(self, x, labelled, weight=None):
         lab = np.asarray(labelled, dtype=int)
-        if len(lab) > FLEX_MAX_RECORDS:
+        if weight is not None:  # D38: sample in proportion to the weights, fit unweighted
+            w = np.asarray(weight, dtype=float)
+            keep = np.sort(np.random.default_rng(0).choice(len(lab), FLEX_MAX_RECORDS,
+                                                           replace=True, p=w / w.sum()))
+            x, lab = x[keep], lab[keep]
+        elif len(lab) > FLEX_MAX_RECORDS:
             keep = np.sort(np.random.default_rng(0).choice(len(lab), FLEX_MAX_RECORDS,
                                                            replace=False))
             x, lab = x[keep], lab[keep]
-            weight = None if weight is None else np.asarray(weight)[keep]
         if lab.min() == lab.max():
             self.model, self._const = None, float(lab[0])
             return self
@@ -136,8 +140,7 @@ class FlexiblePropensity(PropensityEstimator):
         mono = [1, 1, -1, 1] + [0] * (x.shape[1] - 4)
         self.model = HistGradientBoostingClassifier(
             max_iter=100, learning_rate=0.05, max_depth=3, min_samples_leaf=2000,
-            monotonic_cst=mono, early_stopping=False, random_state=0).fit(
-                x, lab, sample_weight=weight)
+            monotonic_cst=mono, early_stopping=False, random_state=0).fit(x, lab)
         return self
 
     def predict(self, x):
@@ -148,8 +151,9 @@ class FlexiblePropensity(PropensityEstimator):
 
 @dataclass
 class TimeWeightedPropensity(FlexiblePropensity):
-    """D38 M7: FlexiblePropensity with the window-position feature, fitted with weights
-    0.5^(age / HALF_LIFE) (rolling_probabilities passes them)."""
+    """D38 M7: FlexiblePropensity with the window-position feature and weights
+    0.5^(age / HALF_LIFE) (rolling_probabilities passes them; the fit samples records in
+    proportion to them)."""
 
     name: str = "flexible_tw"
 

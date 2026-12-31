@@ -14,7 +14,7 @@ The format follows these categories:
 
 ### Added (Paper 2: D38, follow-up after the D36/D37 test runs; 2026-12-31)
 - D38 in `RESEARCH_DECISIONS.md`, recorded before any D38 code and labelled as chosen after seeing test results.
-- `TimeWeightedPropensity` (M7): window-position feature and fit weights 0.5^(age / 10 windows); M8 = M7 with the measured margin. `configs/paper2_d38.toml`; `run_paper2.py --design D38` (M0, M1, M5-M8 only) and `run_paper2_real.py --design D38` (results in `results/paper2_d38_real/`, same label draws as D37).
+- `TimeWeightedPropensity` (M7): window-position feature and fit weights 0.5^(age / 10 windows); M8 = M7 with the measured margin. `configs/paper2_d38.toml`; `run_paper2.py --design D38` (M0, M1, M7, M8 only; M5 and M6 come from D36/D37 on the same draws) and `run_paper2_real.py --design D38` (results in `results/paper2_d38_real/`, same label draws as D37).
 
 ### Added (Paper 2: D37, real traffic; 2026-12-30)
 - D37 in `RESEARCH_DECISIONS.md`, recorded before any D37 code.

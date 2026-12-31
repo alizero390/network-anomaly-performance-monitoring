@@ -40,7 +40,8 @@ class Settings:
     refit_every: int = 5
     q_floor: float = 0.01
     design: str = "D35"  # "D36": L5s instead of L5, monitors M5 and M6, cumulative gamma_hat;
-    # "D38": as D36 but only M0, M1, M5, M6 and the time-weighted M7, M8
+    # "D38": as D36 but only M0, M1 and the time-weighted M7, M8 ("D38+M5" also runs M5, M6:
+    # used by the test that D38's code reproduces D36)
 
 
 def read_settings(path: Path) -> tuple[Settings, int]:
@@ -51,7 +52,7 @@ def read_settings(path: Path) -> tuple[Settings, int]:
     if extra:
         raise ValueError(f"unknown settings: {sorted(extra)}")
     vals = {k: tuple(v) if isinstance(v, list) else v for k, v in raw.items() if k in known}
-    if vals.get("design", "D35") not in ("D35", "D36", "D38"):
+    if vals.get("design", "D35") not in ("D35", "D36", "D38", "D38+M5"):
         raise ValueError("design must be D35, D36 or D38")
     return Settings(**vals), int(raw.get("history_windows", 10))
 
@@ -63,7 +64,7 @@ def processes(s: Settings) -> dict[str, LabellingPolicy]:
            "L3": TopKAuditPolicy(s.capacity, s.audit),
            "L4": HabitChangePolicy(l2, s.habit_start, s.habit_factor)}
     for g in s.gamma_true:
-        if s.design in ("D36", "D38"):
+        if s.design in ("D36", "D38", "D38+M5"):
             out[f"L5s_g{g:g}"] = HiddenFactorPolicy(l2, g, normals_down=True)
         else:
             out[f"L5_g{g:g}"] = HiddenFactorPolicy(l2, g)
@@ -113,8 +114,10 @@ def run_stream(y, p, score, history, seed: int, thresholds: dict, s: Settings = 
         if pol.q_min > 0:
             alarms[(name, "M0")] = run(q_true, pol.q_min)
         alarms[(name, "M1")] = run(np.ones(len(y)), 1.0)
-        d36 = s.design in ("D36", "D38")
+        d36 = s.design in ("D36", "D38", "D38+M5")
         if s.design == "D38":
+            ests = [("flexible_tw", "M7")]
+        elif s.design == "D38+M5":
             ests = [("flexible", "M5"), ("flexible_tw", "M7")]
         else:
             ests = [("counted", "M2"), ("logistic", "M3")] + ([("flexible", "M5")] if d36 else [])
