@@ -88,3 +88,64 @@ def test_hidden_factor_both_ways():
     pol = HiddenFactorPolicy(AlertFirstPolicy(0.9, 0.1), 2.0, normals_down=True)
     q = pol.probabilities(np.array([0, 0, 1, 1]), y_true=np.array([0, 1, 0, 1]))
     assert q.tolist() == [0.05, 0.2, 0.9, 0.9] and pol.q_min == 0.05
+
+
+def test_d38_config_and_reproduction_of_m5_m6():
+    s38, _ = p2.read_settings(PROJECT_DIR / "configs" / "paper2_d38.toml")
+    s36, _ = p2.read_settings(PROJECT_DIR / "configs" / "paper2_d36.toml")
+    assert replace(s38, design="D36") == s36
+    W = 1000
+    y, p, score = _synthetic(20, W)
+    hist = _synthetic(6, W, seed=1)
+    base = replace(s36, window_size=W, capacity=200)
+    thr = {"miss": 0.1288, "fp": 0.0332}
+    a36, _ = p2.run_stream(y, p, score, hist, 3, thr, base, only=["L1"])
+    a38, _ = p2.run_stream(y, p, score, hist, 3, thr, replace(base, design="D38"), only=["L1"])
+    assert {m for (_, m) in a38} == {"M0", "M1", "M7", "M8"}
+    both, _ = p2.run_stream(y, p, score, hist, 3, thr, replace(base, design="D38+M5"),
+                            only=["L1"])
+    for m in ("M0", "M1", "M5", "M6"):  # D38's code reproduces D36 on the same draws
+        assert both[("L1", m)] == a36[("L1", m)]
+    for m in ("M0", "M1", "M7", "M8"):
+        assert both[("L1", m)] == a38[("L1", m)]
+
+
+def test_position_feature_follows_ties_broken_by_arrival():
+    from nadmon.policies import TopKAuditPolicy
+    from nadmon.propensity_estimation import rolling_probabilities
+    W = 5000
+    y, p, score = _synthetic(15, W, seed=31)
+    hist = _synthetic(10, W, seed=32)
+    score, hs = score.copy(), hist[2].copy()
+    score[score > 0.8], hs[hs > 0.8] = 1.0, 1.0  # many tied top scores, as LUFlow rf
+    pol = TopKAuditPolicy(500, 0.025)
+    lab, h_lab = pol.draw(p, 103, score, W), pol.draw(hist[1], 104, hs, W)
+    q_true = pol.probabilities(p, score, W)
+    tied = score == 1.0
+    out = {}
+    for est in ("flexible", "flexible_tw"):
+        r = rolling_probabilities(est, p, score, lab, W, 5, (hist[1], hs, h_lab))
+        out[est] = np.median(np.abs(np.log(r.q[tied] / q_true[tied])))
+    assert out["flexible_tw"] < out["flexible"] / 2
+
+
+def test_time_weighting_adapts_faster_after_a_habit_change():
+    from nadmon.policies import AlertFirstPolicy, HabitChangePolicy
+    from nadmon.propensity_estimation import rolling_probabilities
+    W = 5000
+    y, p, score = _synthetic(40, W, seed=41)
+    hist = _synthetic(10, W, seed=42)
+    pol = HabitChangePolicy(AlertFirstPolicy(0.9, 0.1), 10, 0.5)
+    lab = pol.draw(p, 105, score, W)
+    h_lab = AlertFirstPolicy(0.9, 0.1).draw(hist[1], 106)
+    q_true = pol.probabilities(p, score, W)
+    late = np.zeros(len(p), bool)
+    late[25 * W:40 * W] = True
+    late &= p == 0  # predicted normal: the records whose audit rate halved
+    errs = {}
+    for est in ("flexible", "flexible_tw"):
+        q = rolling_probabilities(est, p, score, lab, W, 5, (hist[1], hist[2], h_lab)).q
+        errs[est] = np.median(np.abs(np.log(q[late] / q_true[late])))
+    # typical error after the change: time weighting moves towards the new rate faster
+    # (worst-record ratios are too noisy for this comparison)
+    assert errs["flexible_tw"] < errs["flexible"]

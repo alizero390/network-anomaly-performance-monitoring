@@ -48,9 +48,12 @@ from nadmon import paper2 as p2  # noqa: E402
 from nadmon.config import PROJECT_DIR  # noqa: E402
 from nadmon.provenance import run_metadata  # noqa: E402
 
-CONFIG = PROJECT_DIR / "configs" / "paper2_d36.toml"
+DESIGNS = {"D37": (PROJECT_DIR / "configs" / "paper2_d36.toml",
+                   PROJECT_DIR / "results" / "paper2_d37", "D36"),
+           "D38": (PROJECT_DIR / "configs" / "paper2_d38.toml",
+                   PROJECT_DIR / "results" / "paper2_d38_real", "D38")}
+CONFIG, OUT, _ = DESIGNS["D37"]
 CONFIGS_USED = (CONFIG, rpb.CONFIG, rk.CONFIG)
-OUT = PROJECT_DIR / "results" / "paper2_d37"
 DRAWS = 50
 SEED_OFFSET = 37000
 G: dict = {}
@@ -139,7 +142,12 @@ def main() -> None:
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--confirm-committed", action="store_true")
     parser.add_argument("--streams", nargs="+", help="run only these streams, e.g. kyoto_rf")
+    parser.add_argument("--design", choices=tuple(DESIGNS), default="D37",
+                        help="D37 (D36 settings) or D38 (the follow-up, same label draws)")
     args = parser.parse_args()
+    global CONFIG, OUT, CONFIGS_USED
+    CONFIG, OUT, settings_design = DESIGNS[args.design]
+    CONFIGS_USED = (CONFIG, rpb.CONFIG, rk.CONFIG)
     names = [n for n, _ in streams()]
     chosen = args.streams or names
     if set(chosen) - set(names):
@@ -153,10 +161,10 @@ def main() -> None:
                 raise SystemExit(f"Commit {cfg.name}, then run with --confirm-committed.")
         done = [n for n in chosen if (OUT / n / "run.json").is_file()]
         if done:
-            raise SystemExit(f"Already run (each stream is used once for D37): {done}")
+            raise SystemExit(f"Already run (each stream is used once for {args.design}): {done}")
     p2s, _ = p2.read_settings(CONFIG)
-    if p2s.design != "D36":
-        raise SystemExit("D37 uses the D36 settings unchanged.")
+    if p2s.design != settings_design:
+        raise SystemExit(f"{CONFIG.name} is not the {args.design} configuration.")
     scfg = frozen.read_config(rbc.STRATEGIES)
     s = frozen.settings_from_config(scfg)
     start, info = time.time(), {}
@@ -188,7 +196,7 @@ def main() -> None:
         info[name] = {"test_windows": n, "history_windows": nh, "events": ev,
                       "events_windows": shared["truth"].events}
         (out / "run.json").write_text(json.dumps(
-            {"decision": "D37", "stream": name, "draws": DRAWS, **info[name],
+            {"decision": args.design, "stream": name, "draws": DRAWS, **info[name],
              "configs_sha256": {c.name: frozen.config_hash(c) for c in CONFIGS_USED},
              "minutes": round((time.time() - start) / 60, 1), **run_metadata()},
             indent=2, default=str) + "\n", encoding="utf-8")

@@ -7,6 +7,7 @@ Usage (repository root, virtual environment active, raw data and predictions ava
     python scripts/run_paper2.py --partition test --confirm-committed   # once, later
 
     add --design D36 for the revised design (configs/paper2_d36.toml, results/paper2_d36/)
+    or --design D38 for the follow-up (configs/paper2_d38.toml, results/paper2_d38/)
 
 Streams are the D24-D30 streams of the controlled UNSW-NB15 grid (feb_rf; same
 scenarios, seeds and records). In each stream every labelling process L1-L5 draws its
@@ -51,9 +52,11 @@ from nadmon.config import PROJECT_DIR  # noqa: E402
 from nadmon.provenance import run_metadata  # noqa: E402
 
 CONFIGS = {"D35": PROJECT_DIR / "configs" / "paper2.toml",
-           "D36": PROJECT_DIR / "configs" / "paper2_d36.toml"}
+           "D36": PROJECT_DIR / "configs" / "paper2_d36.toml",
+           "D38": PROJECT_DIR / "configs" / "paper2_d38.toml"}
 OUTS = {"D35": PROJECT_DIR / "results" / "paper2",
-        "D36": PROJECT_DIR / "results" / "paper2_d36"}
+        "D36": PROJECT_DIR / "results" / "paper2_d36",
+        "D38": PROJECT_DIR / "results" / "paper2_d38"}
 G: dict = {}
 
 
@@ -100,7 +103,7 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--confirm-committed", action="store_true")
-    parser.add_argument("--design", choices=("D35", "D36"), default="D35")
+    parser.add_argument("--design", choices=("D35", "D36", "D38"), default="D35")
     args = parser.parse_args()
     CONFIG, OUT = CONFIGS[args.design], OUTS[args.design]
     test = args.partition == "test"
