@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 import numpy as np
+import pytest
 
 from nadmon import paper2 as p2
 from nadmon.config import PROJECT_DIR
@@ -149,3 +150,48 @@ def test_time_weighting_adapts_faster_after_a_habit_change():
     # typical error after the change: time weighting moves towards the new rate faster
     # (worst-record ratios are too noisy for this comparison)
     assert errs["flexible_tw"] < errs["flexible"]
+
+
+def test_envelope_threshold_and_cs_radius():
+    from nadmon import baselines_p2 as bp2
+    theta = 0.1288
+    assert bp2.envelope_threshold(theta, 0.0) == pytest.approx(theta)
+    t = float(bp2.envelope_threshold(theta, 0.2))
+    # at the raised threshold the worst-case mean of the weighted increment is zero
+    assert 1.2 * theta * (1 - t) - 0.8 * (1 - theta) * t == pytest.approx(0, abs=1e-12)
+    r1 = bp2.normal_mixture_radius(1000, 1.0, 0.01, 1e-4)
+    r2 = bp2.normal_mixture_radius(100000, 1.0, 0.01, 1e-4)
+    assert r2 < r1 and np.isinf(bp2.normal_mixture_radius(1, 1.0, 0.01, 1e-4))
+
+
+def test_d39_runs_all_comparison_methods_and_reproduces_d36():
+    W = 1000
+    y, p, score = _synthetic(20, W)
+    hist = _synthetic(6, W, seed=1)
+    s36, _ = p2.read_settings(PROJECT_DIR / "configs" / "paper2_d36.toml")
+    s39, _ = p2.read_settings(PROJECT_DIR / "configs" / "paper2_d39.toml")
+    assert replace(s39, design="D36") == s36
+    base = replace(s36, window_size=W, capacity=200)
+    thr = {"miss": 0.1288, "fp": 0.0332}
+    a36, _ = p2.run_stream(y, p, score, hist, 3, thr, base, only=["L1"])
+    a39, _ = p2.run_stream(y, p, score, hist, 3, thr, replace(base, design="D39"), only=["L1"])
+    assert {m for (_, m) in a39} == {"M0", "M1", "M5", "M6", "B1", "B3"}  # B2 needs b_inputs
+    for m in ("M0", "M1", "M5", "M6"):
+        assert a39[("L1", m)] == a36[("L1", m)]
+
+
+def test_b1_rarely_alarms_on_a_healthy_stream_and_catches_a_big_drop():
+    from nadmon import baselines_p2 as bp2
+    rng = np.random.default_rng(5)
+    W, n_w = 1000, 30
+    n = W * n_w
+    y = (rng.random(n) < 0.3).astype(int)
+    p = np.where(rng.random(n) < 0.95, y, 1 - y)
+    lab = rng.random(n) < 0.3
+    q = np.full(n, 0.3)
+    thr = {"miss": 0.12, "fp": 0.08}
+    assert bp2.asymptotic_cs_alarms(y, p, lab, q, W, thr) == []
+    p2_ = p.copy()
+    late = (np.arange(n) >= 15 * W) & (y == 1) & (rng.random(n) < 0.4)
+    p2_[late] = 0
+    assert bp2.asymptotic_cs_alarms(y, p2_, lab, q, W, thr)[0] >= 15

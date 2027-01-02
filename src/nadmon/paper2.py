@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from nadmon import anytime_valid as av
+from nadmon import baselines_p2 as bp2
 from nadmon.policies import (HabitChangePolicy, HiddenFactorPolicy, LabellingPolicy,
                              ScorePolicy, TopKAuditPolicy, WorkloadAlertFirstPolicy)
 from nadmon.propensity_estimation import (GAMMA_CAP, gamma_hat, rolling_probabilities,
@@ -41,7 +42,8 @@ class Settings:
     q_floor: float = 0.01
     design: str = "D35"  # "D36": L5s instead of L5, monitors M5 and M6, cumulative gamma_hat;
     # "D38": as D36 but only M0, M1 and the time-weighted M7, M8 ("D38+M5" also runs M5, M6:
-    # used by the test that D38's code reproduces D36)
+    # used by the test that D38's code reproduces D36); "D39": M0, M1, M5, M6 and the
+    # published comparison methods B1-B3
 
 
 def read_settings(path: Path) -> tuple[Settings, int]:
@@ -52,7 +54,7 @@ def read_settings(path: Path) -> tuple[Settings, int]:
     if extra:
         raise ValueError(f"unknown settings: {sorted(extra)}")
     vals = {k: tuple(v) if isinstance(v, list) else v for k, v in raw.items() if k in known}
-    if vals.get("design", "D35") not in ("D35", "D36", "D38", "D38+M5"):
+    if vals.get("design", "D35") not in ("D35", "D36", "D38", "D38+M5", "D39"):
         raise ValueError("design must be D35, D36 or D38")
     return Settings(**vals), int(raw.get("history_windows", 10))
 
@@ -64,7 +66,7 @@ def processes(s: Settings) -> dict[str, LabellingPolicy]:
            "L3": TopKAuditPolicy(s.capacity, s.audit),
            "L4": HabitChangePolicy(l2, s.habit_start, s.habit_factor)}
     for g in s.gamma_true:
-        if s.design in ("D36", "D38", "D38+M5"):
+        if s.design in ("D36", "D38", "D38+M5", "D39"):
             out[f"L5s_g{g:g}"] = HiddenFactorPolicy(l2, g, normals_down=True)
         else:
             out[f"L5_g{g:g}"] = HiddenFactorPolicy(l2, g)
@@ -90,13 +92,15 @@ def _history_policy(pol: LabellingPolicy) -> LabellingPolicy:
 
 
 def run_stream(y, p, score, history, seed: int, thresholds: dict, s: Settings = Settings(),
-               stop_when=None, only: list[str] | None = None):
+               stop_when=None, only: list[str] | None = None, b_inputs=None):
     """Alarms and estimation errors of one stream.
 
     ``history`` = (y, p, score) of earlier records (whole windows), labelled here with
     each process's own rule. Returns (alarms, errors): alarms maps (process, monitor) to
     alarm data windows (delay 0); errors is a list of dicts, one per process, estimator
-    and refit period, with gamma_hat and true_gamma.
+    and refit period, with gamma_hat and true_gamma. D39's B2 needs ``b_inputs`` =
+    (calibration, settings with m_min, max_span, drop, consecutive, rearm); without it B2
+    is skipped.
     """
     W = s.window_size
     y, p, score = np.asarray(y), np.asarray(p), np.asarray(score, dtype=float)
@@ -114,8 +118,10 @@ def run_stream(y, p, score, history, seed: int, thresholds: dict, s: Settings = 
         if pol.q_min > 0:
             alarms[(name, "M0")] = run(q_true, pol.q_min)
         alarms[(name, "M1")] = run(np.ones(len(y)), 1.0)
-        d36 = s.design in ("D36", "D38", "D38+M5")
-        if s.design == "D38":
+        d36 = s.design in ("D36", "D38", "D38+M5", "D39")
+        if s.design == "D39":
+            ests = [("flexible", "M5")]
+        elif s.design == "D38":
             ests = [("flexible_tw", "M7")]
         elif s.design == "D38+M5":
             ests = [("flexible", "M5"), ("flexible_tw", "M7")]
@@ -133,6 +139,21 @@ def run_stream(y, p, score, history, seed: int, thresholds: dict, s: Settings = 
             if est in margin_name:
                 margin = np.minimum(np.maximum(r.gamma_cum, 1.0), GAMMA_CAP)
                 alarms[(name, margin_name[est])] = run(r.q, r.q_min, margin)
+            if s.design == "D39" and est == "flexible":
+                # full-length arrays (records after the last whole window are never used)
+                tail = len(y) - len(r.q)
+                qf = np.concatenate([r.q, np.ones(tail)])
+                qminf = np.concatenate([r.q_min, np.ones(tail)])
+                alarms[(name, "B1")] = bp2.asymptotic_cs_alarms(
+                    y, p, lab, qf, W, thresholds, stop_when=stop_when)
+                if b_inputs is not None:
+                    alarms[(name, "B2")] = bp2.b_ipw_ess_alarms(
+                        y, p, lab, qf, W, b_inputs[0], b_inputs[1], s.delay)
+                eps = np.minimum(np.maximum(r.gamma_cum, 1.0) - 1.0, bp2.EPS_CAP)
+                thr_eps = {k: np.concatenate([bp2.envelope_threshold(v, eps), np.full(tail, v)])
+                           for k, v in thresholds.items()}
+                alarms[(name, "B3")] = av.av_alarms(y, p, lab, qf, qminf, W, thr_eps,
+                                                    stop_when=stop_when)
             for first, last, n_fit in r.fits:
                 rows = slice(first * W, (last + 1) * W)
                 row = {"process": name, "estimator": est, "first_window": first,

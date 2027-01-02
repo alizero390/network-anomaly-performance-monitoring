@@ -12,6 +12,11 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (Paper 2: D39, comparison with published methods; 2027-01-02)
+- D39 in `RESEARCH_DECISIONS.md`, recorded before any D39 code.
+- `nadmon.baselines_p2`: B1 asymptotic confidence sequences with estimated probabilities (Waudby-Smith et al. 2024), B2 Paper 1's B_ipw_ess with per-record weights 1/q-hat, B3 the envelope threshold of Bai, Fang and Chen (2026). AV_ipw accepts one threshold per record.
+- `configs/paper2_d39.toml`; `run_paper2.py --design D39` and `run_paper2_real.py --design D39` (M0, M1, M5, M6, B1-B3; same label draws as D36/D37).
+
 ### Added (Paper 2: D38, follow-up after the D36/D37 test runs; 2026-12-31)
 - D38 in `RESEARCH_DECISIONS.md`, recorded before any D38 code and labelled as chosen after seeing test results.
 - `TimeWeightedPropensity` (M7): window-position feature and fit weights 0.5^(age / 10 windows); M8 = M7 with the measured margin. `configs/paper2_d38.toml`; `run_paper2.py --design D38` (M0, M1, M7, M8 only; M5 and M6 come from D36/D37 on the same draws) and `run_paper2_real.py --design D38` (results in `results/paper2_d38_real/`, same label draws as D37).

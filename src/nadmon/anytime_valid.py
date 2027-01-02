@@ -77,7 +77,8 @@ def increments(y: np.ndarray, p: np.ndarray, q: np.ndarray, theta: float, cls: i
     (docs/PAPER2_MARGIN.md). ``gamma`` = 1 gives Paper 1's increment exactly. ``gamma``
     may also be one value per record, fixed before the record's label (D36's M6).
     """
-    if not 0 < theta < 1:
+    theta = np.asarray(theta, dtype=float)  # one value, or one per record (D39's B3)
+    if np.any(theta <= 0) or np.any(theta >= 1):
         raise ValueError("theta must be in (0, 1)")
     gamma = np.asarray(gamma, dtype=float)
     if np.any(gamma < 1) or not np.all(np.isfinite(gamma)):
@@ -173,7 +174,8 @@ def av_alarms(y: np.ndarray, p: np.ndarray, labelled: np.ndarray, q: np.ndarray,
     """Alarm data windows of AV_ipw, or of AV_dr with ``attack_chance`` (delay 0; delay is
     a shift of alarm times).
 
-    ``thresholds`` holds theta for "miss" and "fp" (the D28 values U_S + eps_tol).
+    ``thresholds`` holds theta for "miss" and "fp" (the D28 values U_S + eps_tol); a value
+    may also be one threshold per record, fixed before the record's label (D39's B3).
     ``horizon`` is the number of windows H planned in advance (default: the stream).
     AV_dr needs ``attack_chance`` (m of each record), ``cap`` and ``q_by_prediction``.
     ``q_min`` may be one number per record (estimated probabilities, Paper 2) and
@@ -198,7 +200,8 @@ def av_alarms(y: np.ndarray, p: np.ndarray, labelled: np.ndarray, q: np.ndarray,
     wealth = []
     for name, cls in (("miss", 1), ("fp", 0)):
         if attack_chance is None:
-            v = increments(y[:cut][m], p[:cut][m], q[:cut][m], thresholds[name], cls,
+            theta = np.broadcast_to(np.asarray(thresholds[name], dtype=float), (len(y),))
+            v = increments(y[:cut][m], p[:cut][m], q[:cut][m], theta[:cut][m], cls,
                            q_min_all[:cut][m], gamma_all[:cut][m])
             wealth.append(window_log_wealth(v, window[m], n_windows))
         else:

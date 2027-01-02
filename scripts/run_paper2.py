@@ -8,6 +8,7 @@ Usage (repository root, virtual environment active, raw data and predictions ava
 
     add --design D36 for the revised design (configs/paper2_d36.toml, results/paper2_d36/)
     or --design D38 for the follow-up (configs/paper2_d38.toml, results/paper2_d38/)
+    or --design D39 for the comparison with published methods (results/paper2_d39/)
 
 Streams are the D24-D30 streams of the controlled UNSW-NB15 grid (feb_rf; same
 scenarios, seeds and records). In each stream every labelling process L1-L5 draws its
@@ -53,10 +54,12 @@ from nadmon.provenance import run_metadata  # noqa: E402
 
 CONFIGS = {"D35": PROJECT_DIR / "configs" / "paper2.toml",
            "D36": PROJECT_DIR / "configs" / "paper2_d36.toml",
-           "D38": PROJECT_DIR / "configs" / "paper2_d38.toml"}
+           "D38": PROJECT_DIR / "configs" / "paper2_d38.toml",
+           "D39": PROJECT_DIR / "configs" / "paper2_d39.toml"}
 OUTS = {"D35": PROJECT_DIR / "results" / "paper2",
         "D36": PROJECT_DIR / "results" / "paper2_d36",
-        "D38": PROJECT_DIR / "results" / "paper2_d38"}
+        "D38": PROJECT_DIR / "results" / "paper2_d38",
+        "D39": PROJECT_DIR / "results" / "paper2_d39"}
 G: dict = {}
 
 
@@ -85,7 +88,8 @@ def _stream(job: tuple[int, int]) -> tuple[list[dict], list[dict]]:
     seed = int(rng.integers(0, 2**31 - 1))
     y, p, score = pool.y[idx], pool.p[idx], G["score"][idx]
     alarms, errors = p2.run_stream(y, p, score, G["history"], seed + 35000, G["thr"], p2s,
-                                   stop_when=bl.decided(s.onset, harmful))
+                                   stop_when=bl.decided(s.onset, harmful),
+                                   b_inputs=(G["cal"], s))
     rows = []
     for (process, monitor), data in alarms.items():
         times = [w + p2s.delay for w in data]
@@ -103,7 +107,7 @@ def main() -> None:
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--confirm-committed", action="store_true")
-    parser.add_argument("--design", choices=("D35", "D36", "D38"), default="D35")
+    parser.add_argument("--design", choices=("D35", "D36", "D38", "D39"), default="D35")
     args = parser.parse_args()
     CONFIG, OUT = CONFIGS[args.design], OUTS[args.design]
     test = args.partition == "test"
@@ -139,7 +143,7 @@ def main() -> None:
         _, pool_idx = ex.split_validation(len(part.y), s.seed)
         part, score = part.subset(pool_idx), score[pool_idx]
     scenarios = rb.scenarios_for(part, cal)
-    G.update(settings=s, p2=p2s, thr=thr, pool=part, score=np.asarray(score),
+    G.update(settings=s, p2=p2s, thr=thr, cal=cal, pool=part, score=np.asarray(score),
              scenarios=scenarios, index=sc.stratum_index(part.strata), history=hist)
     parts_dir = out / "parts"
     parts_dir.mkdir(parents=True, exist_ok=True)
