@@ -51,7 +51,9 @@ from nadmon.provenance import run_metadata  # noqa: E402
 DESIGNS = {"D37": (PROJECT_DIR / "configs" / "paper2_d36.toml",
                    PROJECT_DIR / "results" / "paper2_d37", "D36"),
            "D38": (PROJECT_DIR / "configs" / "paper2_d38.toml",
-                   PROJECT_DIR / "results" / "paper2_d38_real", "D38")}
+                   PROJECT_DIR / "results" / "paper2_d38_real", "D38"),
+           "D39": (PROJECT_DIR / "configs" / "paper2_d39.toml",
+                   PROJECT_DIR / "results" / "paper2_d39_real", "D39")}
 CONFIG, OUT, _ = DESIGNS["D37"]
 CONFIGS_USED = (CONFIG, rpb.CONFIG, rk.CONFIG)
 DRAWS = 50
@@ -90,7 +92,8 @@ def _init(shared: dict) -> None:
 def _draw(d: int) -> tuple[list[dict], list[dict]]:
     p2s, W = G["p2"], G["p2"].window_size
     alarms, errors = p2.run_stream(G["y"], G["p"], G["score"], G["history"],
-                                   G["seed"] + SEED_OFFSET + 1000 * d, G["thr"], p2s)
+                                   G["seed"] + SEED_OFFSET + 1000 * d, G["thr"], p2s,
+                                   b_inputs=(G["cal"], G["rule_settings"]))
     rows = []
     for (process, monitor), windows in alarms.items():
         cohorts = rbc.one_window_alarms(windows, p2s.delay)
@@ -133,7 +136,7 @@ def prepare(name, loader, s, scfg, p2s):
     full = lb.cohort_counts(y, p, np.ones(len(y), dtype=bool), W)
     return dict(y=y, p=p, score=score, history=history, thr={"miss": float(thr["miss"]),
                 "fp": float(thr["fp"])}, cal=cal, truth=truth, full=full, p2=p2s,
-                seed=s.seed), n, nh
+                seed=s.seed, rule_settings=s), n, nh
 
 
 def main() -> None:
@@ -143,7 +146,8 @@ def main() -> None:
     parser.add_argument("--confirm-committed", action="store_true")
     parser.add_argument("--streams", nargs="+", help="run only these streams, e.g. kyoto_rf")
     parser.add_argument("--design", choices=tuple(DESIGNS), default="D37",
-                        help="D37 (D36 settings) or D38 (the follow-up, same label draws)")
+                        help="D37 (D36 settings), D38 (the follow-up) or D39 (published "
+                             "comparison methods); all use the same label draws")
     args = parser.parse_args()
     global CONFIG, OUT, CONFIGS_USED
     CONFIG, OUT, settings_design = DESIGNS[args.design]
