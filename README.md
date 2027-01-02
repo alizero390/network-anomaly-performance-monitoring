@@ -1,5 +1,9 @@
 # Network Anomaly Detection Performance Monitoring
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25654250.svg)](https://doi.org/10.5281/zenodo.25654250)
+
+Archived on Zenodo: all versions [10.5281/zenodo.25654250](https://doi.org/10.5281/zenodo.25654250); the version submitted with Paper 1 to the Journal of Network and Systems Management (commit `b14a71b`, tags `v1.0-jnsm` and `v1.0-jnsm-zenodo`) is [10.5281/zenodo.25654251](https://doi.org/10.5281/zenodo.25654251).
+
 Research project investigating the detection of genuine performance degradation in network anomaly detection systems under changing traffic conditions and delayed ground-truth feedback.
 
 ## Research Overview
@@ -96,9 +100,8 @@ The exact package versions are pinned in `requirements.txt`. scikit-learn is pin
 
 ## Monitoring Service (API)
 
-The complete version 1 of the service, with the dashboard and the acceptance test, is on
-the branch `service-dev`; the version described in the thesis (Chapter 10) is the tag
-`thesis-v1.0`. The section below describes the service as it is on this branch.
+This branch (`service-dev`) holds version 1 of the service with the dashboard and the
+acceptance test. The version described in the thesis (Chapter 10) is the tag `thesis-v1.0`.
 
 
 A web service that monitors a deployed detector live with Strategy B of the thesis
@@ -118,7 +121,15 @@ its frozen config (in a second PowerShell window, with the same key):
 python scripts/register_detector.py configs/strategies.toml --detector feb_rf --label-delay 5
 ```
 
-The script adds the service settings and the validation attack-category mix to the config: `configs/strategies.toml` plus a `[service]` section
+The dashboard is at http://127.0.0.1:8000/dashboard/ (read-only; no key needed). To see
+it with the real February test stream, build the demo database and start the service on it:
+
+```powershell
+python scripts/demo_dashboard.py
+python -m nadmon_service --db service_data/demo.db
+```
+
+The register script adds the service settings and the validation attack-category mix to the config: `configs/strategies.toml` plus a `[service]` section
 (`detector_id`, `label_delay`, `labelling`, `p_alert`, `p_normal`). The database is kept
 in `service_data/`, which git ignores.
 

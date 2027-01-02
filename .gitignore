@@ -28,6 +28,7 @@ models/
 # Large generated experimental outputs
 results/validation_predictions.csv
 results/**/*_predictions.csv
+results/**/*_predictions.csv.gz
 results/validation_categories.csv
 
 # Datasets (never committed)
@@ -53,3 +54,6 @@ desktop.ini
 service_data/
 *.db-wal
 *.db-shm
+
+# Small made-up test fixtures are kept (the data/ rule above would hide them)
+!tests/data/

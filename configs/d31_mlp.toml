@@ -1,0 +1,23 @@
+# D31(d): reference of the MLP on the February validation partition and the
+# D28/D29 thresholds derived from it. Written by scripts/run_d31.py mlp-config.
+
+[reference]
+pi0 = 0.1980349307407726
+recall = 0.9668080077853468
+n_min = 70
+f1_calibrated = 0.9641857522898415
+f1 = 0.9641857522898415
+
+[thresholds]
+err = 0.0335447104667084
+miss = 0.12980424747272667
+fp = 0.03790265981052751
+tol_err = 0.018287982354566884
+tol_miss = 0.09234725553799306
+tol_fp = 0.027085161482334946
+ub_err = 0.015256728112141515
+ub_miss = 0.03745699193473362
+ub_fp = 0.010817498328192565
+recall0 = 0.9668080077853468
+fpr0 = 0.009539503327883414
+pi0 = 0.1980349307407726

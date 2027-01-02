@@ -23,9 +23,9 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from nadmon.policies import P_ALERT, P_NORMAL, AlertFirstPolicy, RandomPolicy
+
 AVAILABILITY_MODES = ("random", "alert_first")
-P_ALERT = 0.9  # alert-first: chance that a predicted attack is labelled
-P_NORMAL = 0.1  # alert-first: chance that a record predicted normal is labelled
 
 
 def n_min_for_recall(recall: float, drop: float = 0.05, z: float = 2.326) -> int:
@@ -53,18 +53,16 @@ def label_mask(
     ``mode="random"`` uses ``availability`` for every record. ``mode="alert_first"``
     ignores ``availability`` and needs ``y_pred``.
     """
-    rng = np.random.default_rng(seed)
-    u = rng.random(n_records)
+    # The draw lives in nadmon.policies (same random numbers, same mask as before).
     if mode == "random":
-        if not 0 <= availability <= 1:
-            raise ValueError("availability must be in [0, 1]")
-        return u < availability
-    if mode == "alert_first":
+        policy, y = RandomPolicy(availability), np.zeros(n_records, dtype=int)
+    elif mode == "alert_first":
         if y_pred is None or len(y_pred) != n_records:
             raise ValueError("alert_first needs y_pred with one value per record")
-        p = np.where(np.asarray(y_pred) == 1, p_alert, p_normal)
-        return u < p
-    raise ValueError(f"mode must be one of {AVAILABILITY_MODES}")
+        policy, y = AlertFirstPolicy(p_alert, p_normal), np.asarray(y_pred)
+    else:
+        raise ValueError(f"mode must be one of {AVAILABILITY_MODES}")
+    return policy.draw(y, seed)
 
 
 def cohort_counts(
@@ -116,6 +114,12 @@ def _sum(values: np.ndarray) -> int | float:
     return int(total) if np.issubdtype(values.dtype, np.integer) else float(total)
 
 
+def _ess(counts: pd.DataFrame, cls: str, i: int, j: int) -> float:
+    sw = counts[f"sw_{cls}"].to_numpy()[i : j + 1].sum()
+    sw2 = counts[f"sw2_{cls}"].to_numpy()[i : j + 1].sum()
+    return float(sw * sw / sw2) if sw2 > 0 else 0.0
+
+
 def pool_cohorts(
     counts: pd.DataFrame,
     rule: PoolingRule,
@@ -128,6 +132,10 @@ def pool_cohorts(
     has ``n_min`` labelled attacks and ``m_min`` labelled normal records, or reaches
     ``max_span`` windows. The next cohort starts after it. A cohort can be evaluated
     once the labels of its last window are released: ``available_at = last + delay``.
+
+    If ``counts`` has the columns sw_attack, sw2_attack, sw_normal and sw2_normal (sums of
+    per-record weights and of squared weights of labelled attacks and normal records, D30),
+    the sizes are Kish effective sample sizes from those sums.
 
     With ``weights = (w_flagged, w_unflagged)`` (raw counts in, approved 2026-11-15, D18),
     the attack and normal sizes are Kish effective sample sizes of the weighted records
@@ -148,7 +156,10 @@ def pool_cohorts(
         while True:
             s_tp, s_fp = _sum(tp[i : j + 1]), _sum(fp[i : j + 1])
             s_fn, s_tn = _sum(fn[i : j + 1]), _sum(tn[i : j + 1])
-            if weights is None:
+            if "sw2_attack" in counts:  # per-record weights (D30): Kish ESS from sums
+                a = _ess(counts, "attack", i, j)
+                m = _ess(counts, "normal", i, j)
+            elif weights is None:
                 a, m = s_tp + s_fn, s_fp + s_tn
             else:
                 wf, wu = weights

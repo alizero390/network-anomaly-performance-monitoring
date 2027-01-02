@@ -3,4 +3,5 @@
 # The research environment in requirements.txt is not changed.
 fastapi==0.165.0
 uvicorn==0.54.0
-httpx==0.29.0
+# httpx2: the HTTP client FastAPI's TestClient uses (httpx is deprecated there)
+httpx2==2.13.1

@@ -1,0 +1,47 @@
+{
+    "run": "feb_mlp",
+    "session": "feb",
+    "model": "mlp",
+    "split": {
+        "rule": "50_20_30",
+        "total": 1452844,
+        "train_end": 726426,
+        "validation_end": 1017001,
+        "cutoff_timestamp": 1424250181
+    },
+    "records_per_session": {
+        "feb": 1452844,
+        "jan": 1087203
+    },
+    "label_category_mismatches": 0,
+    "training_attack_share": 0.21053211201140928,
+    "validation_attack_share": 0.1980349307407726,
+    "random_state": 42,
+    "threshold": 0.5,
+    "classifier": "MLPClassifier(early_stopping=True, hidden_layer_sizes=(64, 64), random_state=42)",
+    "accuracy": 0.9857764776735782,
+    "precision": 0.961577682907859,
+    "recall": 0.9668080077853468,
+    "f1": 0.9641857522898415,
+    "false_positive_rate": 0.009539503327883414,
+    "tn": 230808,
+    "fp": 2223,
+    "fn": 1910,
+    "tp": 55634,
+    "training_seconds": 923.7061879634857,
+    "prediction_seconds": 6.3737099170684814,
+    "provenance": {
+        "created_utc": "2026-12-07T09:35:26+00:00",
+        "git_commit": "057542e7b4bfabe1e97fd564c98a3dc9f1eb2a58",
+        "git_uncommitted_changes": false,
+        "python": "3.13.18",
+        "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39",
+        "packages": {
+            "numpy": "2.4.6",
+            "pandas": "3.0.6",
+            "scipy": "1.17.1",
+            "scikit-learn": "1.8.0",
+            "joblib": "1.5.3"
+        }
+    }
+}

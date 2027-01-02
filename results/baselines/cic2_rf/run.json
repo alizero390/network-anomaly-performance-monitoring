@@ -1,0 +1,38 @@
+{
+  "run": "cic2_rf",
+  "draws": 50,
+  "windows": 109,
+  "events": [
+    [
+      55,
+      70
+    ],
+    [
+      83,
+      105
+    ]
+  ],
+  "reference_f1_calibrated": 0.32698892483528935,
+  "reference_share": 0.39133773020028945,
+  "label_free_setup": {
+    "cbpe_reference": 0.32698892483528935,
+    "atc_threshold": 0.9,
+    "atc_reference": 0.678178062064318,
+    "atc_margin": 0.43337806206431795,
+    "ks_threshold": 0.54955
+  },
+  "baselines_config_sha256": "6de1bc089b1f4975eb68a5de3475966fe0987c8aa03530897716d065e0ea753d",
+  "minutes": 29.4,
+  "created_utc": "2026-12-05T15:24:39+00:00",
+  "git_commit": "ba3a50aa30525b74aa9204f711a93c5588a82d29",
+  "git_uncommitted_changes": false,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}

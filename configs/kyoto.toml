@@ -1,0 +1,56 @@
+# Kyoto 2006+ reference values from the 2010 monthly windows (D33).
+# Written by scripts/run_kyoto.py validation. Commit before the test
+# run; the test run recomputes these values and refuses to run if they differ.
+window_records = 5000  # one window per calendar month
+
+[rf]
+pi0 = 0.4837
+recall = 0.9794638550065468
+n_min = 44
+f1_calibrated = 0.9656226645831919
+f1 = 0.9656226645831918
+cbpe_reference = 0.9656642327675292
+atc_threshold = 0.675
+atc_reference = 0.9659
+atc_margin = 0.02510000100000001
+ks_threshold = 0.34060000099999993
+
+[hgb]
+pi0 = 0.4837
+recall = 0.9865963751636689
+n_min = 29
+f1_calibrated = 0.9686892095336367
+f1 = 0.9686892095336367
+cbpe_reference = 0.9687474744057452
+atc_threshold = 0.7325729905416525
+atc_reference = 0.96915
+atc_margin = 0.06215000099999993
+ks_threshold = 0.350250001
+
+[rf_thresholds]
+err = 0.08168648356368045
+miss = 0.11657766038964268
+fp = 0.15616185852484646
+tol_err = 0.04524562781872864
+tol_miss = 0.0935406818662986
+tol_fp = 0.10378590847765659
+ub_err = 0.03644085574495182
+ub_miss = 0.023036978523344076
+ub_fp = 0.05237595004718987
+recall0 = 0.9794638550065468
+fpr0 = 0.046097230292465624
+pi0 = 0.4837
+
+[hgb_thresholds]
+err = 0.07781605379275214
+miss = 0.11022992737468884
+fp = 0.15723659730530573
+tol_err = 0.045559673593397965
+tol_miss = 0.09418993920487484
+tol_fp = 0.10386288943868885
+ub_err = 0.03225638019935417
+ub_miss = 0.016039988169814
+ub_fp = 0.05337370786661688
+recall0 = 0.9865963751636689
+fpr0 = 0.047194783394667185
+pi0 = 0.4837

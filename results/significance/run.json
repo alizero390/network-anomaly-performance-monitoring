@@ -1,0 +1,14 @@
+{
+  "created_utc": "2026-12-07T09:23:35+00:00",
+  "git_commit": "d39b1789da4110c41d956c249a5321baf326b753",
+  "git_uncommitted_changes": true,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}

@@ -1,0 +1,57 @@
+{
+    "run": "luflow_hgb",
+    "dataset": "LUFlow (Lancaster University), github.com/ruzzzzz/LUFlow @ db78471",
+    "split": "train June-July 2020 | validation August 2020 | test Sep 2020-Feb 2021",
+    "training_flows": 999999,
+    "training_pool_flows": 1684578,
+    "training_attack_share": 0.3623213623213623,
+    "features": {
+        "categorical": [
+            "proto"
+        ],
+        "numeric": [
+            "avg_ipt",
+            "bytes_in",
+            "bytes_out",
+            "dest_port",
+            "entropy",
+            "num_pkts_out",
+            "num_pkts_in",
+            "src_port",
+            "total_entropy",
+            "duration"
+        ]
+    },
+    "validation": {
+        "accuracy": 0.9932451612903226,
+        "precision": 0.9859476933830382,
+        "recall": 0.9987903642183835,
+        "f1": 0.9923274781805791,
+        "false_positive_rate": 0.011065117932370916,
+        "tn": 86246,
+        "fp": 965,
+        "fn": 82,
+        "tp": 67707,
+        "records": 155000,
+        "windows": 31,
+        "attack_share": 0.4373483870967742
+    },
+    "random_state": 42,
+    "threshold": 0.5,
+    "classifier": "HistGradientBoostingClassifier(categorical_features=[0],\n                               class_weight='balanced', early_stopping=False,\n                               max_iter=200, random_state=42)",
+    "training_seconds": 19.402607679367065,
+    "provenance": {
+        "created_utc": "2026-12-06T09:44:09+00:00",
+        "git_commit": "25ba7b46a9f7f3c23143680727f02278d712f60b",
+        "git_uncommitted_changes": true,
+        "python": "3.13.18",
+        "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+        "packages": {
+            "numpy": "2.4.6",
+            "pandas": "3.0.6",
+            "scipy": "1.17.1",
+            "scikit-learn": "1.8.0",
+            "joblib": "1.5.3"
+        }
+    }
+}

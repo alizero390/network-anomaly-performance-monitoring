@@ -1,0 +1,18 @@
+# Paper 2 follow-up settings (RESEARCH_DECISIONS.md D38, approved by Ali Raza 2026-12-31).
+# D36's settings unchanged; design D38 runs M0, M1, M5, M6 and the time-weighted M7, M8
+# (window-position feature, half-life 10 windows: nadmon.propensity_estimation.HALF_LIFE).
+# Read by scripts/run_paper2.py. Nothing here is tuned; commit before any test run.
+window_size = 5000
+delay = 5
+capacity = 1000          # L2 workload capacity and L3 triage capacity (alerts per window)
+score_low = 0.02         # L1: chance of a label at score 0
+score_high = 0.95        # L1: chance of a label at score 1
+audit = 0.025            # L3: random audit of records outside the top 1,000
+habit_start = 10         # L4: 0-based window from which the audit rate changes
+habit_factor = 0.5       # L4: audit rate multiplied by this
+gamma_true = [1.5, 2.0, 3.0]         # L5s: hidden-factor strengths
+gammas = [1.05, 1.1, 1.25, 1.5]      # M4: margins
+refit_every = 5          # M2, M3: windows between refits
+q_floor = 0.01           # M2, M3: smallest estimated probability
+history_windows = 10     # labelling history: windows sampled from the reference half of validation
+design = "D38"

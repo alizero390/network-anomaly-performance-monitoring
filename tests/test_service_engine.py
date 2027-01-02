@@ -193,3 +193,16 @@ def test_rejected_requests_change_nothing():
             [{"id": "a", "label": 1, "source": "alert"}, {"id": "b", "label": 5, "source": "audit"}]
         )
     assert mon.labels == {}
+
+
+def test_status_reports_silence_instead_of_an_old_verdict():
+    """A run of insufficient-evidence cohorts must not look healthy (thesis Table 9.1)."""
+    y, p = _stream(n_windows=30, onset=100)  # no harm at all
+    mask = np.ones(len(y), dtype=bool)
+    mask[12 * W :] = False  # labels stop after window 11
+    mon = _replay(y, p, mask, BASE)
+    status = mon.status()
+    assert status["last_judged_cohort"]["outcome"] == "healthy"  # the old verdict
+    assert status["insufficient_evidence_since_window"] == 12  # ...is not current
+    full = _replay(y, p, np.ones(len(y), dtype=bool), BASE).status()
+    assert full["insufficient_evidence_since_window"] is None

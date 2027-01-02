@@ -33,7 +33,10 @@ def main() -> None:
         )
     Path(args.db).parent.mkdir(parents=True, exist_ok=True)
     app = create_app(args.db, api_key)
-    print(f"Monitoring service on http://{args.host}:{args.port}/docs (database {args.db})")
+    print(
+        f"Dashboard: http://{args.host}:{args.port}/dashboard/   API: http://{args.host}:{args.port}/docs"
+    )
+    print(f"Database: {args.db}")
     uvicorn.run(app, host=args.host, port=args.port)
 
 

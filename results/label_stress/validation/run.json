@@ -1,0 +1,27 @@
+{
+  "partition": "validation",
+  "quick": false,
+  "detectors": true,
+  "detector_streams_per_scenario": 50,
+  "stresses": [
+    "noise01",
+    "noise05",
+    "noise10",
+    "audit_half"
+  ],
+  "audit_drift_start_window": 11,
+  "streams_per_scenario": 200,
+  "minutes": 71.7,
+  "created_utc": "2026-12-06T12:38:57+00:00",
+  "git_commit": "317c6023a10dc732358bcfa1986c6756913dc376",
+  "git_uncommitted_changes": false,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}

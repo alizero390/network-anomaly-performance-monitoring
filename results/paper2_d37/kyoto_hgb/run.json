@@ -1,0 +1,32 @@
+{
+  "decision": "D37",
+  "stream": "kyoto_hgb",
+  "draws": 50,
+  "test_windows": 60,
+  "history_windows": 12,
+  "events": 1,
+  "events_windows": [
+    [
+      29,
+      59
+    ]
+  ],
+  "configs_sha256": {
+    "paper2_d36.toml": "a792cb180e26425e4ae24f62bb5bf1bcad833089cef06d6f450fda26dd4106ea",
+    "pr_baseline.toml": "cde936b815bcf576d3a5166d78ccfa92f26472e96e29812a8cb765bbd3858b18",
+    "kyoto.toml": "1558fdfe959372052451b7f928303b3d21f107a24c3269746c8d1d13946d0ac3"
+  },
+  "minutes": 391.0,
+  "created_utc": "2026-12-30T16:01:05+00:00",
+  "git_commit": "10da45a0cda9f7456ea62837e9d8cb36b902b968",
+  "git_uncommitted_changes": false,
+  "python": "3.14.3",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}

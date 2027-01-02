@@ -1,0 +1,4 @@
+method,events,events_detected,median_delay,alarms,false_alarms,borderline_alarms,alarm_windows
+CBPE,0,0,,4,3,1,46 108 112 118
+ATC,0,0,,3,3,0,108 112 118
+OutputKS,0,0,,2,2,0,107 124

@@ -1,0 +1,26 @@
+{
+  "partition": "validation",
+  "caps": {
+    "AV_dr_c0": 0.0,
+    "AV_dr_c0.05": 0.05,
+    "AV_dr_c0.1": 0.1,
+    "AV_dr_c0.2": 0.2,
+    "AV_dr_c0.5": 0.5
+  },
+  "salt": 3,
+  "quick": false,
+  "streams_per_scenario": 200,
+  "minutes": 18.1,
+  "created_utc": "2026-12-07T11:12:09+00:00",
+  "git_commit": "378a102a54ab74426606b38d9b481c50ee24e7cb",
+  "git_uncommitted_changes": false,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.8.0",
+    "joblib": "1.5.3"
+  }
+}

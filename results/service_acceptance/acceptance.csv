@@ -1,0 +1,12 @@
+condition,rule,expected,expected_from,offline_here,service,match,warnings
+d0_p100,B,49 54,natural_test.csv,49 54,49 54,True,
+d0_p50,B,45 54,natural_test.csv,45 54,45 54,True,
+d0_p20,B,48,natural_test.csv,48,48,True,
+d5_p100,B,49 54,natural_test.csv,49 54,49 54,True,
+d5_p50,B,49,natural_test.csv,49,49,True,
+d5_p20,B,48,natural_test.csv,48,48,True,
+d10_p100,B,49 54,natural_test.csv,49 54,49 54,True,
+d10_p50,B,49 54,natural_test.csv,49 54,49 54,True,
+d10_p20,B,49,natural_test.csv,49,49,True,
+d5_alert_first,B,6 46 58,natural_test.csv,6 46 58,6 46 58,True,labels_look_alert_first
+d5_alert_first,B_ipw_ess,46,offline pipeline,46,46,True,

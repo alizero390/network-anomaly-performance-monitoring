@@ -151,13 +151,22 @@ Status definitions:
 - [x] M2 SQLite storage (`nadmon_service.store`, `.service`); state survives a restart.
 - [x] M3 FastAPI layer (`nadmon_service.app`), API key, OpenAPI docs; `python -m nadmon_service`.
 - [x] M4 alarm explanation and labelling-rate checks (`nadmon_service.explain`); `scripts/register_detector.py`.
-- [ ] M5 replay of the February test stream (acceptance test S9: alarms at 49 and 54).
-- [ ] M6 dashboard (own design), then Chapter 10 and Appendix D.
+- [x] M5 replay of the February test stream: acceptance test PASSED, 11 of 11 (`results/service_acceptance/`).
+- [x] M6 dashboard (`DASHBOARD_DESIGN_SPEC.md`), demo database script.
+- [x] Demo database from the real test stream and screenshots (`docs/figures/`, 2026-11-30).
+- [ ] Chapter 10 and Appendix D; merge `service-dev` into `main` as v1.0.0.
 
 ## 11. Immediate Next Actions
 
-1. Draft thesis chapters (English, international structure) in Google Docs, starting with chapters 3 and 5.
-2. Paper 1: rejected by Computer Networks (2026-12-01; innovation and contribution not shown). Rebuild it with the thesis results after the thesis is finished.
-3. Attribute the real test alarms (windows 45-49 and 54) to attack categories.
-4. Thesis outline, chapter by chapter, from the existing results.
-5. Later: API and dashboard on top of the monitoring modules.
+Status on 2026-12-03:
+
+- [x] Thesis complete as full draft v1 (Drive folder "05 Thesis"), fact-checked; awaiting supervisor review and HSE formatting rules.
+- [x] Paper 1 rebuilt for the Journal of Information Security and Applications (JISA, Elsevier) and **submitted on 2026-12-03** (full-length article; subject area "Network and mobile security"; subscription, no fee; no funding; data link to this repository). Manuscript number: JISAS-D-26-09755.
+- [x] Earlier Paper 1 submissions closed: Computers & Security (rejected 2026-11-23) and Computer Networks (rejected 2026-12-01). No preprint was posted.
+- [x] Tag `jisa-v1` (commit ae2b206 on `service-dev`, released on GitHub 2026-12-03): code, results, monitoring service and benchmark script as cited in the JISA manuscript.
+- [x] Confirmation received; manuscript number JISAS-D-26-09755.
+- [x] JISA decision 2026-12-04: desk reject by the Editor-in-Chief ("lack of sufficient novelty"; "lacked in-depth technical details and comparative analysis"; "somewhat superficial in its presentation"). Within scope. Not sent to reviewers.
+- [ ] Decide the next step for Paper 1 (strengthen with literature baselines, merge with the biased-label study, or retarget).
+- [ ] At revision: change the manuscript's data statement from tag `thesis-v1.0` to `jisa-v1` (the benchmark script for Section 6 is only in `jisa-v1`).
+- [ ] Paper 2: labels chosen by alert triage (thesis Chapter 8), as a separate article.
+- [ ] Thesis: supervisor review; HSE formatting when the rules arrive; update Chapter 1.6 when Paper 1 is accepted.

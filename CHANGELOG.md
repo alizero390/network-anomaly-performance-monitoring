@@ -12,12 +12,70 @@ The format follows these categories:
 
 ## [Unreleased]
 
+### Added (Paper 2: D39, comparison with published methods; 2027-01-02)
+- D39 in `RESEARCH_DECISIONS.md`, recorded before any D39 code.
+- `nadmon.baselines_p2`: B1 asymptotic confidence sequences with estimated probabilities (Waudby-Smith et al. 2024), B2 Paper 1's B_ipw_ess with per-record weights 1/q-hat, B3 the envelope threshold of Bai, Fang and Chen (2026). AV_ipw accepts one threshold per record.
+- `configs/paper2_d39.toml`; `run_paper2.py --design D39` and `run_paper2_real.py --design D39` (M0, M1, M5, M6, B1-B3; same label draws as D36/D37).
+
+### Added (Paper 2: D38, follow-up after the D36/D37 test runs; 2026-12-31)
+- D38 in `RESEARCH_DECISIONS.md`, recorded before any D38 code and labelled as chosen after seeing test results.
+- `TimeWeightedPropensity` (M7): window-position feature and fit weights 0.5^(age / 10 windows); M8 = M7 with the measured margin. `configs/paper2_d38.toml`; `run_paper2.py --design D38` (M0, M1, M7, M8 only; M5 and M6 come from D36/D37 on the same draws) and `run_paper2_real.py --design D38` (results in `results/paper2_d38_real/`, same label draws as D37).
+
+### Added (Paper 2: D37, real traffic; 2026-12-30)
+- D37 in `RESEARCH_DECISIONS.md`, recorded before any D37 code.
+- `scripts/run_paper2_real.py`: the D36 design on Paper 1's natural test streams (Kyoto 2006+, LUFlow, CIC-IDS-2017 Friday; rf and hgb), 50 label draws, alarms judged with the D20 rules; `--check` loads everything and runs one draw without writing. `tests/test_paper2_real.py`.
+
+### Added (Paper 2: D36, the revised design; 2026-12-28)
+- D36 in `RESEARCH_DECISIONS.md`, recorded before any D36 code; the flexible model's setting amended before any D36 run (reason in the entry).
+- `nadmon.propensity_estimation`: `FlexiblePropensity` (monotone histogram gradient boosting with the window score rank, M5), cumulative out-of-sample `gamma_hat` per refit (`rolling_probabilities(..., cumulative=True)`), `GAMMA_CAP`.
+- `HiddenFactorPolicy(normals_down=True)` (L5s); AV_ipw margins may differ per record (M6 uses each period's cumulative gamma_hat).
+- `configs/paper2_d36.toml`; `scripts/run_paper2.py --design D36` (results in `results/paper2_d36/`), one thread per worker.
+
+### Added (Paper 2: D35 recorded and validation runner; 2026-12-27)
+- D35 in `RESEARCH_DECISIONS.md` (approved by Ali Raza before any D35 run on data). The test run waits for Prof. Kotenko's view or Ali's decision.
+- `configs/paper2.toml` (the approved settings), `nadmon.paper2.run_stream` (every labelling process and monitor on one stream, with measured and true estimation error per refit period), `scripts/run_paper2.py` (the controlled UNSW-NB15 grid; labelling history from the reference half of validation only), `tests/test_paper2_runner.py`.
+
+### Added (Paper 2, step 1: code, tests and proof; design approved 2026-12-27, no data run)
+- Labelling processes L1-L5 in `nadmon.policies`: `ScorePolicy`, `WorkloadAlertFirstPolicy`, `HabitChangePolicy`, `HiddenFactorPolicy` (the only one reading true labels, on purpose).
+- `nadmon.propensity_estimation`: counted rates (M2) and logistic regression (M3) applied in time order with `rolling_probabilities` (fits use only decisions released before each window, refit every 5 windows, floor 1%); `gamma_hat` (measured estimation error) and `true_gamma`.
+- `nadmon.propensity.Unweighted` (M1).
+- AV_ipw margin: `anytime_valid.increments(..., gamma)` and `threshold_with_margin`; per-record floors `q_min`. With gamma = 1 the increment is Paper 1's exactly. Proof in `docs/PAPER2_MARGIN.md`.
+- `tests/test_paper2_step1.py`.
+
+### Added (Stage 0, strengthening the base; 2026-12-26)
+- Swappable parts for Paper 2 (refactor, no result changes): `nadmon.policies` (the true labelling process: `RandomPolicy`, `AlertFirstPolicy`, `TopKAuditPolicy`), `nadmon.propensity` (what a weighted monitor is told: `KnownProbabilities`, `AssumedRate`; Paper 2 adds estimated sources) and `nadmon.streams.Stream` (one stream type for every dataset and detector, built from the common predictions columns). `labels.label_mask`, `anytime_valid.labelling_probabilities` and `triage.triage_mask` now delegate to `nadmon.policies`; `tests/test_policies.py` checks against verbatim copies of the v1.0-jnsm functions that masks, probabilities and AV_ipw alarms are identical. Detectors were already swappable through `nadmon.models.MODELS`.
+- Zenodo archive: release `v1.0-jnsm-zenodo` (same commit as `v1.0-jnsm`, b14a71b) archived with DOI 10.5281/zenodo.25654251 (all versions: 10.5281/zenodo.25654250); DOI badge in `README.md`, DOIs and ORCID in `CITATION.cff`.
+- `scripts/data_checksums.py write` keeps the recorded rows of datasets that are not configured, so the table can be filled one dataset at a time; `verify` explains when no table exists yet. `REPRODUCE.md` gives the Kyoto 2006+ download location.
+- `nadmon.checksums` and `scripts/data_checksums.py` (`write` / `verify`): SHA-256, size and relative path of every raw data file the studies read (UNSW-NB15, CIC-IDS-2017, LUFlow 2020-06-19 to 2021-02-28, Kyoto 2006+ 2006-2015), recorded in `docs/data_checksums.csv` once written on the machine that holds the data; tests in `tests/test_checksums.py`.
+- `docs/PAPER1_CLAIMS.md`: the claims of the JNSM submission with their numbers, sections and result folders, and what Paper 1 does not claim, so that later papers do not overlap.
+- `scripts/reproduce_all.sh` now also re-runs AV_dr (D32), Kyoto 2006+ (D33) and the self-updating detector (D34), keeps the hand-written `FINDINGS.md` files, and reports differences in `configs/` as well as `results/`.
+- `.github/workflows/tests.yml`: the full test suite runs on GitHub on a clean installation at every push and pull request. No new package; it installs the pinned `requirements-dev.txt` and `requirements-service.txt`.
+- `REPRODUCE.md`: Kyoto 2006+ data source and setting, service requirements and editable install in the environment step, D32-D34 in the results table.
+
+### Added (Kyoto 2006+, D33; 2026-12-07)
+- `pyarrow==26.0.1` pinned in `requirements.txt` (approved by Ali Raza) to read the Kyoto 2006+ AnoShift parquet files.
+- `RESEARCH_DECISIONS.md`: D32 (doubly robust anytime-valid monitor) and D33 (Kyoto 2006+), recorded before any code or run.
+
+### Added (strengthening layers, D29-D31; 2026-12-07)
+- D29 `nadmon.anytime_valid` and `scripts/run_av_monitor.py`: weighted anytime-valid monitor AV_ipw (inverse-probability-weighted betting e-detector on miss and false-positive rates; false-alarm bound by Ville's inequality). `scripts/run_pr_baseline.py` now accepts another monitor function (D28 outputs unchanged).
+- D30 `nadmon.triage` and `scripts/run_triage.py`: capacity-limited top-K triage with a random audit; `labels.pool_cohorts` accepts per-record weight sums (Kish ESS).
+- D31 `scripts/run_d31.py` (ablation, window size 2,500 / 10,000, MLP), `nadmon.significance` and `scripts/run_significance.py` (exact McNemar, Holm); `nadmon.models.mlp` (scikit-learn MLPClassifier, no new package).
+- Reproducibility: `REPRODUCE.md`, `scripts/reproduce_all.sh` (one-command re-run in a fresh clone), `Dockerfile` and `.dockerignore` (same pins; not build-tested in the cloud workspace, which has no Docker daemon), `.zenodo.json` (metadata for a Zenodo DOI of a GitHub release).
+
+### Added (baselines, D24)
+- `river==0.27.0` pinned in `requirements.txt` for the published drift detectors (DDM, EDDM, ADWIN, HDDM_A, HDDM_W, Page-Hinkley) used as baselines (D24).
+- `RESEARCH_DECISIONS.md`: D24, comparison with published baselines, approved 2026-12-05 before any baseline run.
+
 ### Added (monitoring service)
 - `API_DESIGN_SPEC.md`: design of the monitoring service, decisions S1-S9, approved 2026-11-30.
 - Build step M1: `src/nadmon_service/` with `config.py` (frozen service config in the format of `configs/strategies.toml` plus a `[service]` section) and `engine.py` (`Monitor`: windows of predictions, labels with their source, release after the label delay, cohorts and alarms through the unchanged thesis functions). `tests/test_service_engine.py`: the engine gives the same cohorts and alarms as the offline pipeline for random, partial, immediate and alert-first (weighted) labels.
 - Build step M2: `nadmon_service.store` (SQLite through the built-in `sqlite3`: detectors, windows, records, labels with source and late flag, frozen window counts; schema version 1) and `nadmon_service.service.MonitorService` (every request checked by the engine and saved in one transaction; memory rebuilt from disk if saving fails). The engine now validates a whole window or label request before storing any of it. `tests/test_service_store.py`: a service restarted twice ends in the same state as one that never stopped; rejected and failed requests save nothing. 87 windows of 5,000 labelled records: about 4 s to feed, 1 s to reload. `service_data/` is git-ignored.
 - Build step M3: `nadmon_service.app` (FastAPI: register a detector, send windows and labels, release, read status, cohorts and alarms; `X-API-Key` on every write; errors 401/404/409/422; OpenAPI docs at `/docs`) and `python -m nadmon_service` to start it. Service packages pinned in `requirements-service.txt` (FastAPI 0.165.0, uvicorn 0.54.0, httpx 0.29.0) and the `service` extra; the research environment is unchanged. `tests/test_service_api.py` (skipped where FastAPI is not installed): a full stream sent over HTTP gives the same alarms as the offline pipeline; key, validation and error cases; state survives an app restart.
 - Build step M4: `nadmon_service.explain`. Every alarm is explained: recall and FPR of the alarming cohorts against validation (reference FPR derived from the frozen recall and calibrated F1: 0.00542 for feb_rf), the cause with the unchanged thesis rules (`window_attribution.cause`), the attack categories with their share and recall against the validation mix (weighted under alert-first labels), and a one-line summary. `status` reports observed labelling rates on the last 20 released windows with warnings: labels look alert-first under a random config; audit rate above the declared p_normal (false-alarm risk); below the declared rate (info); below the minimum audit rate m_min / (unflagged per window x max_span). Optional `[reference.categories]` in the config. `scripts/register_detector.py` registers a detector from `configs/strategies.toml` without hand-escaping (adds `[service]` and the validation category mix from `results/attack_share/category_recall.csv`; `--dry-run`). `tests/test_service_explain.py`.
+- Build step M5 (branch `service-m5-replay`): `nadmon_service.replay` sends a recorded stream through the HTTP API window by window with its labels; `scripts/replay_service_test.py` is the acceptance test S9: the February test stream under the ten label conditions of the thesis, with the same label draws as the offline test run, must give the B alarms of `results/strategies/test/natural_test.csv`, and the weighted rule (B_ipw_ess) the offline result on the same alert-first labels. Runs in process (FastAPI TestClient, temporary database), about a minute. `tests/test_service_replay.py`.
+- M5 fix after Ali's first run on Windows (all 11 replays matched, then a crash): the app closes its database when it stops (lifespan; WAL checkpoint first), so the temporary database can be deleted on Windows; the replay script ignores clean-up errors of the temporary folder. `httpx2` replaces `httpx` for the TestClient (Starlette deprecation).
+- M5 result (Ali, 2026-11-30, commit cf0dd25): acceptance test PASSED, 11 of 11 replays identical to the thesis results (`results/service_acceptance/`).
+- Build step M6 (dashboard, `DASHBOARD_DESIGN_SPEC.md` DS1-DS8, approved 2026-11-30): `src/nadmon_service/dashboard/` (index.html, app.js, style.css, chartdata.js) served at `/dashboard/`, `/` redirects there. Read-only, no frameworks, no internet; light and dark mode; status badge, key numbers, labelling warnings, SVG chart of calibrated F1 per cohort (threshold, degraded points, alarm markers, grey bands for insufficient evidence), alarms with explanations and validation category mix, cohort table; refreshes every 10 s. `status` now reports `insufficient_evidence_since_window`, so a run of unjudged cohorts is shown as "no verdict", never as the last healthy verdict (found in the visual check). `scripts/demo_dashboard.py` fills `service_data/demo.db` from the February test stream (three detectors). Tests: `tests/test_service_dashboard.py`, `tests/js/chartdata.test.cjs` (Node).
 
 ### Fixed
 - Resampled streams depended on Python's string-hash seed: `scenarios._blend` and `shift_mix` built stratum mixes from sets, so the same seed gave different streams in every process. Keys are now sorted; `tests/test_scenarios.py::test_streams_do_not_depend_on_python_hash_seed`. Explains the B differences in the D21/D22 reproduction checks; earlier conclusions unchanged (comparisons are within runs).

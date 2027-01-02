@@ -1,0 +1,11 @@
+method,condition,windows,alarms,alarm_windows
+AV_ipw,d0_p100,87,4,2 44 50 53
+AV_ipw,d0_p50,87,2,50 53
+AV_ipw,d0_p20,87,0,
+AV_ipw,d5_p100,87,4,2 44 50 53
+AV_ipw,d5_p50,87,2,50 53
+AV_ipw,d5_p20,87,0,
+AV_ipw,d10_p100,87,4,2 44 50 53
+AV_ipw,d10_p50,87,2,50 53
+AV_ipw,d10_p20,87,0,
+AV_ipw,d5_alert_first,87,0,

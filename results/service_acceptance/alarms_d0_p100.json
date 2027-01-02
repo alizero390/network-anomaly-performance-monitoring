@@ -1,0 +1,178 @@
+[
+  {
+    "raised_at": 49,
+    "first": 49,
+    "last": 49,
+    "value": 0.8810782095989624,
+    "cohorts": [
+      [
+        48,
+        48
+      ],
+      [
+        49,
+        49
+      ]
+    ],
+    "recall": 0.8153098420413123,
+    "fpr": 0.014165849406124005,
+    "reference_recall": 0.967868,
+    "reference_fpr": 0.005420084799785891,
+    "cause": "missed_attacks",
+    "categories": [
+      {
+        "category": "Fuzzers",
+        "share": 0.3110571081409477,
+        "reference_share": null,
+        "recall": 0.42578125,
+        "reference_recall": null,
+        "missed": 147.0
+      },
+      {
+        "category": "Exploits",
+        "share": 0.36816524908869985,
+        "reference_share": null,
+        "recall": 0.9900990099009901,
+        "reference_recall": null,
+        "missed": 3.0
+      },
+      {
+        "category": "DoS",
+        "share": 0.1117861482381531,
+        "reference_share": null,
+        "recall": 0.9782608695652174,
+        "reference_recall": null,
+        "missed": 2.0
+      },
+      {
+        "category": "Analysis",
+        "share": 0.009720534629404616,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "Backdoor",
+        "share": 0.01701093560145808,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "Generic",
+        "share": 0.03645200486026731,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "Reconnaissance",
+        "share": 0.12879708383961117,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "Shellcode",
+        "share": 0.01701093560145808,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      }
+    ],
+    "summary": "Missed attacks: recall 0.815 (validation 0.968), false-positive rate 1.42% (validation 0.54%). Most missed attacks are Fuzzers: 31% of attacks, recall 0.43."
+  },
+  {
+    "raised_at": 54,
+    "first": 54,
+    "last": 54,
+    "value": 0.9139657742515135,
+    "cohorts": [
+      [
+        53,
+        53
+      ],
+      [
+        54,
+        54
+      ]
+    ],
+    "recall": 0.7888513513513513,
+    "fpr": 0.0021258503401360546,
+    "reference_recall": 0.967868,
+    "reference_fpr": 0.005420084799785891,
+    "cause": "missed_attacks",
+    "categories": [
+      {
+        "category": "Fuzzers",
+        "share": 0.2702702702702703,
+        "reference_share": null,
+        "recall": 0.21875,
+        "reference_recall": null,
+        "missed": 125.0
+      },
+      {
+        "category": "Backdoor",
+        "share": 0.0016891891891891893,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "DoS",
+        "share": 0.05912162162162162,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "Exploits",
+        "share": 0.40033783783783783,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "Generic",
+        "share": 0.05067567567567568,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "Reconnaissance",
+        "share": 0.19594594594594594,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "Shellcode",
+        "share": 0.02027027027027027,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      },
+      {
+        "category": "Worms",
+        "share": 0.0016891891891891893,
+        "reference_share": null,
+        "recall": 1.0,
+        "reference_recall": null,
+        "missed": 0.0
+      }
+    ],
+    "summary": "Missed attacks: recall 0.789 (validation 0.968), false-positive rate 0.21% (validation 0.54%). Most missed attacks are Fuzzers: 27% of attacks, recall 0.22."
+  }
+]

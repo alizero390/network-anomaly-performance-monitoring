@@ -5,8 +5,9 @@ from __future__ import annotations
 import numpy as np
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
+from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 
 from nadmon import dataset
 
@@ -72,4 +73,28 @@ def gradient_boosting(categorical=None, numeric=None) -> Pipeline:
     return Pipeline(steps=[("preprocessor", preprocessor), ("classifier", classifier)])
 
 
-MODELS = {"rf": random_forest, "hgb": gradient_boosting}
+def mlp(categorical=None, numeric=None) -> Pipeline:
+    """Multilayer perceptron, the third model family (D31).
+
+    Two hidden layers of 64 units on one-hot categorical and standardised numeric
+    features; early stopping on an internal 10% split drawn with the fixed seed.
+    """
+    categorical = CATEGORICAL if categorical is None else list(categorical)
+    numeric = NUMERIC if numeric is None else list(numeric)
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ("categorical", OneHotEncoder(handle_unknown="ignore", sparse_output=False),
+             categorical),
+            ("numerical", StandardScaler(), numeric),
+        ]
+    )
+    classifier = MLPClassifier(
+        hidden_layer_sizes=(64, 64),
+        early_stopping=True,
+        max_iter=200,
+        random_state=RANDOM_STATE,
+    )
+    return Pipeline(steps=[("preprocessor", preprocessor), ("classifier", classifier)])
+
+
+MODELS = {"rf": random_forest, "hgb": gradient_boosting, "mlp": mlp}

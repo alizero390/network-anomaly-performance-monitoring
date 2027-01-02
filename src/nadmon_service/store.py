@@ -94,6 +94,9 @@ class Store:
             raise StoreError(f"database schema {row[0]}, this code needs {SCHEMA_VERSION}")
 
     def close(self) -> None:
+        """Close the database; on a file database, fold the WAL journal back in first."""
+        if self.path != ":memory:":
+            self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         self.db.close()
 
     @contextmanager
